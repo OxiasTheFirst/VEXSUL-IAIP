@@ -1,14 +1,14 @@
 import { endpoints } from "@/lib/platform/endpoints";
 import { users } from "@/lib/mock-data";
 
-export type PlatformUser = (typeof users)[number];
+export type PlatformUser = Omit<(typeof users)[number], "status"> & { status: "active" | "invited" };
 
 const NETWORK_DELAY_MS = 200;
 function delay<T>(value: T, ms = NETWORK_DELAY_MS): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
 
-let store: PlatformUser[] = [...users];
+let store: PlatformUser[] = [...users] as PlatformUser[];
 
 export const userService = {
   /** GET /users */
