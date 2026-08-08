@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { PageHeader } from "@/components/vexsul/page-header";
 import { KpiCard } from "@/components/vexsul/kpi-card";
 import { StatusChip } from "@/components/vexsul/status-chip";
@@ -96,16 +97,16 @@ function exportDashboardSnapshot() {
 }
 
 export default function Dashboard() {
-  return (
-    <>
-      <div className="md:hidden">
-        <MobileDashboard />
-      </div>
-      <div className="hidden md:block">
-        <DesktopDashboard />
-      </div>
-    </>
-  );
+  // Render only the active variant. Rendering both trees simultaneously
+  // (one hidden via `display:none`) mounts every Recharts
+  // ResponsiveContainer in the hidden tree against a 0×0 ancestor, which
+  // is exactly what triggers Recharts' "width(0) and height(0)" warning.
+  // `useIsMobile` starts `false` (matching the server render, so there is
+  // no hydration mismatch) and flips post-mount once the real viewport is
+  // known, at which point only the correct dashboard — and its charts —
+  // ever mounts.
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileDashboard /> : <DesktopDashboard />;
 }
 
 function DesktopDashboard() {
