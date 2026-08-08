@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
+import { tooltipStyle, LegendDot } from "@/components/vexsul/chart-kit";
 
 import {
   activity,
@@ -58,22 +59,6 @@ const chartColors = {
   danger: "oklch(0.637 0.221 25)",
   muted: "oklch(0.377 0.017 250)",
 };
-
-export const tooltipStyle = {
-  background: "var(--card)",
-  border: "1px solid var(--border)",
-  borderRadius: 8,
-  fontSize: 12,
-  color: "var(--foreground)",
-} as const;
-
-export function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className="h-2 w-2 rounded-sm" style={{ background: color }} /> {label}
-    </span>
-  );
-}
 
 function SectionLabel({ title, note }: { title: string; note: string }) {
   return (
