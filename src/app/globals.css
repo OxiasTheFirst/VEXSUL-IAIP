@@ -1,0 +1,303 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --breakpoint-xs: 26rem;
+
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
+
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --shadow-elevated: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 24px 60px -32px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(37 99 235 / 0.06);
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -18px rgb(0 0 0 / 0.75);
+}
+
+
+/* VEXSUL — Industrial dark theme (primary) */
+:root {
+  --radius: 14px;
+
+  /* Brand scale (--vx-* public tokens) */
+  --vx-bg-primary: #090b10;
+  --vx-bg-surface: #111827;
+  --vx-bg-card: #161f2d;
+  --vx-bg-nav: #0d131c;
+  --vx-bg-hover: #1c2637;
+  --vx-text-primary: #f8fafc;
+  --vx-text-secondary: #94a3b8;
+  --vx-text-muted: #64748b;
+  --vx-blue: #2563eb;
+  --vx-blue-hover: #3b82f6;
+  --vx-gold: #c8a24a;
+  --vx-success: #22c55e;
+  --vx-warning: #f59e0b;
+  --vx-danger: #ef4444;
+
+  --vx-radius-card: 18px;
+  --vx-radius-button: 10px;
+  --vx-shadow-soft: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -22px rgb(0 0 0 / 0.9);
+  --vx-shadow-glow: 0 0 0 1px rgb(37 99 235 / 0.14), 0 18px 50px -28px rgb(37 99 235 / 0.55);
+
+  --vx-spacing-1: 4px;
+  --vx-spacing-2: 8px;
+  --vx-spacing-3: 12px;
+  --vx-spacing-4: 16px;
+  --vx-spacing-5: 24px;
+  --vx-spacing-6: 32px;
+  --vx-spacing-7: 48px;
+  --vx-spacing-8: 64px;
+
+  --background: var(--vx-bg-primary);
+  --foreground: var(--vx-text-primary);
+
+  --surface: var(--vx-bg-surface);
+  --surface-2: #17202f;
+  --card: var(--vx-bg-card);
+  --card-foreground: var(--vx-text-primary);
+
+  --popover: #141c29;
+  --popover-foreground: var(--vx-text-primary);
+
+  --primary: var(--vx-blue);
+  --primary-foreground: #f8fafc;
+
+  --gold: var(--vx-gold);
+  --gold-foreground: #0b0f14;
+
+  --secondary: #1a2434;
+  --secondary-foreground: var(--vx-text-primary);
+
+  --muted: #17202f;
+  --muted-foreground: var(--vx-text-secondary);
+
+  --accent: var(--vx-bg-hover);
+  --accent-foreground: var(--vx-text-primary);
+
+  --destructive: var(--vx-danger);
+  --destructive-foreground: #fef2f2;
+  --success: var(--vx-success);
+  --warning: var(--vx-warning);
+
+  --border: #223047;
+  --input: #223047;
+  --ring: var(--vx-blue-hover);
+
+  --chart-1: var(--vx-blue-hover);
+  --chart-2: var(--vx-gold);
+  --chart-3: var(--vx-success);
+  --chart-4: var(--vx-warning);
+  --chart-5: var(--vx-danger);
+
+  --sidebar: var(--vx-bg-nav);
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: var(--vx-blue);
+  --sidebar-primary-foreground: #f8fafc;
+  --sidebar-accent: var(--vx-bg-hover);
+  --sidebar-accent-foreground: var(--vx-text-primary);
+  --sidebar-border: #1b2536;
+  --sidebar-ring: var(--vx-blue-hover);
+}
+
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html, body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01", "ss03";
+    overflow-x: hidden;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+
+/* Utility: subtle grid background used across enterprise surfaces */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@utility bg-dots {
+  background-image: radial-gradient(color-mix(in oklab, var(--border) 90%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@utility text-mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-feature-settings: "tnum";
+  letter-spacing: -0.01em;
+}
+
+/* Motion — premium enterprise transitions */
+@keyframes vex-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vex-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@utility animate-fade-in {
+  animation: vex-fade-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility skeleton {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--surface) 100%, transparent) 25%,
+    color-mix(in oklab, var(--surface-2) 100%, transparent) 37%,
+    color-mix(in oklab, var(--surface) 100%, transparent) 63%
+  );
+  background-size: 200% 100%;
+  animation: vex-shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------- VEXSUL premium surface system ---------------- */
+
+/* Ambient illumination behind the whole app */
+@utility bg-ambient {
+  background-image:
+    radial-gradient(1100px 520px at 78% -12%, color-mix(in oklab, var(--vx-blue) 12%, transparent), transparent 70%),
+    radial-gradient(760px 420px at -8% 8%, color-mix(in oklab, var(--vx-blue) 7%, transparent), transparent 70%);
+}
+
+/* Premium elevated card: soft border, inner light, whisper-thin blue glow */
+@utility vx-card {
+  position: relative;
+  border-radius: var(--vx-radius-card);
+  background-color: var(--vx-bg-card);
+  background-image: radial-gradient(420px 220px at 100% 0%, color-mix(in oklab, var(--vx-blue) 7%, transparent), transparent 65%);
+  border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
+  box-shadow: var(--vx-shadow-soft);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+@utility vx-card-hover {
+  &:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--vx-blue) 32%, var(--border));
+    box-shadow: var(--vx-shadow-soft), var(--vx-shadow-glow);
+  }
+}
+
+/* Icon chip container with soft gradient */
+@utility vx-icon-chip {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background-image: linear-gradient(160deg, color-mix(in oklab, currentColor 18%, transparent), color-mix(in oklab, currentColor 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 22%, transparent);
+}
+
+/* Premium primary button surface */
+@utility vx-button-primary {
+  border-radius: var(--vx-radius-button);
+  background-image: linear-gradient(180deg, var(--vx-blue-hover), var(--vx-blue));
+  color: var(--vx-text-primary);
+  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.14) inset, 0 10px 24px -14px rgb(37 99 235 / 0.9);
+  transition: transform 160ms ease, box-shadow 200ms ease, filter 160ms ease;
+  &:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.18) inset, 0 16px 34px -16px rgb(37 99 235 / 0.95);
+  }
+  &:active {
+    transform: translateY(0);
+    filter: brightness(0.97);
+  }
+  &:disabled {
+    opacity: 0.5;
+    filter: none;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+@layer base {
+  body {
+    background-image:
+      radial-gradient(1100px 520px at 78% -14%, color-mix(in oklab, var(--vx-blue) 10%, transparent), transparent 70%),
+      radial-gradient(700px 420px at -6% 6%, color-mix(in oklab, var(--vx-blue) 6%, transparent), transparent 70%);
+    background-attachment: fixed;
+  }
+  /* Refined scrollbars across the console */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--border) 90%, transparent) transparent;
+  }
+}
