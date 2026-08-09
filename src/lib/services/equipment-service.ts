@@ -17,10 +17,13 @@ function delay<T>(value: T, ms = NETWORK_DELAY_MS): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
 
+let store: Equipment[] = [...equipment];
+let sequence = store.length + 1;
+
 export const equipmentService = {
   /** GET /equipment (see endpoints.equipment.list) */
   async list(filters?: { status?: EquipmentStatus; branch?: string; search?: string }): Promise<Equipment[]> {
-    let rows = equipment;
+    let rows = store;
     if (filters?.status) rows = rows.filter((e) => e.status === filters.status);
     if (filters?.branch) rows = rows.filter((e) => e.branch === filters.branch);
     if (filters?.search) {
@@ -34,9 +37,27 @@ export const equipmentService = {
 
   /** GET /equipment/:id (see endpoints.equipment.detail) */
   async get(id: string): Promise<Equipment | undefined> {
-    return delay(equipment.find((e) => e.id === id || e.asset === id));
+    return delay(store.find((e) => e.id === id || e.asset === id));
   },
 
-  /** Reference: the contract this service will call once live. */
+  /** POST /equipment (see endpoints.equipment.list) */
+  async create(input: { asset: string; model: string; category: string; branch: string; assignee: string }): Promise<Equipment> {
+    const id = `EQ-${String(4020 + sequence++).padStart(5, "0")}`;
+    const record: Equipment = {
+      id,
+      asset: input.asset,
+      model: input.model,
+      category: input.category,
+      branch: input.branch,
+      status: "operational",
+      health: 100,
+      hours: 0,
+      assignee: input.assignee,
+      lastService: new Date().toISOString().slice(0, 10),
+    };
+    store = [record, ...store];
+    return delay(record, 400);
+  },
+
   endpointsContract: endpoints.equipment,
 };
