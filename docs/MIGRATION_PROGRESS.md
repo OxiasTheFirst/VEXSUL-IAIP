@@ -1,0 +1,129 @@
+# Migration Progress
+
+Tracks the Next.js migration of VEXSUL from the Lovable/TanStack Start
+prototype (`vexsul-industrial-intelligence-cloud-platform`) into this
+repository, against the plan in [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md).
+
+Last updated: end of Phase 2 (full route migration). Status: **all 18 source
+routes ported, building, and functionally wired.** Remaining work is listed
+under [Outstanding](#outstanding) below.
+
+## Completed routes
+
+| Route | Status | Notes |
+|---|---|---|
+| `/` (landing) | ✅ | Ported verbatim |
+| `/login` | ✅ | Rewired to real React Hook Form + Zod validation |
+| `/otp` | ✅ | Kept source's custom auto-advance 6-box input |
+| `/company-select` | ✅ | Writes a real mock session via `authStore` |
+| `/app` (dashboard) | ✅ | Desktop + mobile; all quick actions wired |
+| `/app/analytics` | ✅ | |
+| `/app/assets` | ✅ | Full filter/selection/export/registration |
+| `/app/assets/[id]` | ✅ | All 10 tabs; QR reissue, print-to-PDF, work order creation |
+| `/app/company` | ✅ | Add branch dialog, manage/remove branch |
+| `/app/devices` | ✅ | Provision device dialog |
+| `/app/help` | ✅ | Static, ported 1:1 |
+| `/app/maintenance` | ✅ | Real month navigation, schedule dialog |
+| `/app/notifications` | ✅ | Wired to `notificationService`, working filters |
+| `/app/reports` | ✅ | Full report builder workflow (see below) |
+| `/app/settings` | ✅ | Real tabs, toggles, API key management |
+| `/app/users` | ✅ | Wired to `userService`, invite + role dialogs |
+| `/app/work-orders` | ✅ | Full filter/selection/export suite |
+
+All 18 routes from the source `src/routes/` tree exist here and build
+successfully (`npm run build` — 4 public/auth routes + 14 console routes,
+matching the source 1:1). No route was dropped.
+
+## Architecture delivered
+
+- **Foundation**: Next.js 16 App Router, Tailwind v4 (tokens ported 1:1 from
+  source `styles.css`), all 46 shadcn/ui + Radix primitives, TypeScript
+  strict mode, Turbopack.
+- **Navigation**: every `@tanstack/react-router` `Link`/`useRouterState`/
+  `useParams`/`createFileRoute` usage converted to `next/link` +
+  `next/navigation` equivalents. Verified via `grep` — zero references to
+  `@tanstack/react-router`, `import.meta`, `VITE_*`, or `vite.config.*`
+  remain anywhere in `src/`.
+- **Service layer**: `src/lib/services/*` (equipment, work orders, users,
+  notifications, reports) — a clean boundary the UI calls instead of
+  touching `mock-data.ts` directly, so the real backend can be dropped in
+  later without component changes.
+- **Report Builder**: a genuine multi-step workflow (template → scope →
+  generate → loading → preview → CSV export), not a placeholder button —
+  see `components/vexsul/report-builder-dialog.tsx`.
+- **Every interactive element from the brief's audit is wired to a real
+  action** — dialogs backed by RHF + Zod, working filters/search/sort,
+  CSV exports, bulk selection, toasts confirming state changes. Where a
+  genuine backend capability doesn't exist yet (native PDF/XLSX rendering,
+  real document storage, billing portal), the UI is honest about the
+  limitation in the confirming toast rather than faking success.
+- **Recharts 0×0 warning**: root-caused (dashboard mounted both mobile and
+  desktop chart trees, one hidden via `display:none`) and fixed
+  architecturally by mounting only the active variant via `useIsMobile()` —
+  see commit `8222e79`.
+
+## Known, deliberate deviations from source
+
+These are documented decisions, not oversights:
+
+1. **Fake pagination replaced with accurate counts.** Source hard-coded
+   "Showing 1–8 of 1,284" / "page 161" on Assets and Work Orders against
+   only ~12 mock rows. Replaced with an accurate "Showing X of Y" against
+   the real in-memory list, per the "don't fake it" instruction.
+2. **No `/app/*` route guard**, matching source's behaviour exactly (open
+   decision from Phase 1, resolved as "keep no-guard"). One-line addition
+   to `src/app/app/layout.tsx` when real auth lands.
+3. **PDF/document downloads are honestly-scoped placeholders.** Passport
+   "Download" PDF uses `window.print()` (a real, working save-as-PDF path).
+   Per-document downloads on the asset passport generate a real `.txt` file
+   explaining that live document storage ships later — a working download,
+   not a dead button, but not pretending to serve a real PDF that doesn't
+   exist server-side.
+4. **`/app/company`'s Nigeria-only company data** had the HQ listed as
+   Netherlands in source (data inconsistency); corrected to Lagos, Nigeria
+   during migration to match the rest of the app's Nigeria-only context.
+
+## Outstanding
+
+Tracked honestly rather than silently deferred:
+
+- [ ] **Automated tests.** No Vitest/RTL component tests, no Playwright
+      e2e coverage yet. Source had none either, but the brief calls for a
+      baseline to be established. Recommended path in `README.md`.
+- [ ] **Framer Motion polish pass.** All CSS-based animation from source
+      (fade-in, pulse, hover elevation) is preserved and working; the
+      brief's "premium, controlled" Framer Motion enhancement layer
+      (sidebar width transitions, dialog spring physics, staggered list
+      entrances) has not been layered on top yet. `framer-motion` is
+      installed and ready.
+- [ ] **`next/font` migration.** Fonts currently load via `<link>` tags in
+      `app/layout.tsx` (matches source, zero visual risk — an explicit
+      Phase 1 decision). Switching to `next/font/google` is a drop-in,
+      zero-visual-change perf improvement, not yet done.
+- [ ] **Full manual responsive QA sweep.** Every page uses the same
+      responsive Tailwind classes ported from source (`xs:`/`sm:`/`md:`/
+      `lg:`/`xl:` breakpoints, mobile-first RecordCard vs. desktop table
+      splits, etc.), and the dev server was spot-checked, but a systematic
+      pass across the exact breakpoints listed in the brief (1920/1440/
+      1280/1024/768/430/414/390/375/360) has not been performed
+      device-by-device.
+- [ ] **Sidebar "Soon" items** (Site Map, Technicians, IoT Telemetry,
+      Predictive AI, Asset Passport as a standalone nav entry) remain
+      unbuilt — they were already marked `soon: true` in source's
+      `nav-config.ts` and were never functional routes in the original
+      Lovable/TanStack build either, so this is not a regression.
+
+## Verification performed this phase
+
+- `npm run build` — clean (TypeScript strict, zero errors) after every
+  single-route commit and once at the end covering all 18 routes.
+- `npm run dev` + `curl` smoke test against every route (200s) plus a
+  known-bad path (`/nonexistent-page-xyz` → 404) and an unknown asset id
+  (`/app/assets/DOES-NOT-EXIST-ID` → 200, falls back gracefully).
+- Raw SSR HTML inspected for `/app` to confirm sidebar nav hrefs, chart
+  containers, and quick-action links all resolve correctly.
+- Repo-wide `grep` for `tanstack` (only the intentional `@tanstack/react-query`
+  import remains), `import.meta`, `VITE_`, `vite.config`, `createFileRoute`,
+  `useRouterState`, and literal `<Link to=` JSX — all clean.
+- `nav-config.ts` and every shell component's hard-coded `/app/*` links
+  cross-checked against the actual route tree — no dead links.
