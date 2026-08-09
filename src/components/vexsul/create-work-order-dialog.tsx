@@ -35,10 +35,13 @@ type FormValues = z.infer<typeof schema>;
 export function CreateWorkOrderDialog({
   trigger,
   onCreated,
+  defaultAsset,
 }: {
   /** Custom trigger element. Defaults to the standard "New Work Order" button. */
   trigger?: React.ReactNode;
   onCreated?: (workOrder: WorkOrder) => void;
+  /** Pre-select an asset (e.g. when opened from an asset's passport page). */
+  defaultAsset?: string;
 }) {
   const [open, setOpen] = useState(false);
   const {
@@ -50,7 +53,7 @@ export function CreateWorkOrderDialog({
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { title: "", equipmentAsset: "", assignee: "", priority: "medium", eta: "" },
+    defaultValues: { title: "", equipmentAsset: defaultAsset ?? "", assignee: "", priority: "medium", eta: "" },
   });
 
   const onSubmit = handleSubmit(async (values) => {
