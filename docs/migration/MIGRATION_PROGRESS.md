@@ -4,9 +4,22 @@ Tracks the Next.js migration of VEXSUL from the Lovable/TanStack Start
 prototype (`vexsul-industrial-intelligence-cloud-platform`) into this
 repository, against the plan in [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md).
 
-Last updated: end of Phase 2 (full route migration). Status: **all 18 source
-routes ported, building, and functionally wired.** Remaining work is listed
-under [Outstanding](#outstanding) below.
+Last updated: end of Phase 3 (documentation & project intelligence).
+Frontend migration status (Phase 2): **all 18 source routes ported,
+building, and functionally wired.** Remaining work is listed under
+[Outstanding](#outstanding) below.
+
+## Phase 3 update (documentation & project intelligence)
+
+Phase 3 added the full `docs/` architecture/product/development
+documentation tree, `CLAUDE.md`, and `.claude/agents/*.md` — see
+[`../DEVELOPMENT_STATE.md`](../DEVELOPMENT_STATE.md) for the detailed
+session record (files created, decisions made, next task) and
+[`../architecture/BACKEND_ARCHITECTURE_V3.md`](../architecture/BACKEND_ARCHITECTURE_V3.md)
+for the one major open conflict discovered (backend framework:
+FastAPI vs. NestJS) that now blocks Phase 4. No application code
+changed in Phase 3 — this section supplements, not replaces, the
+Phase 2 record below.
 
 ## Completed routes
 

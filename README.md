@@ -11,8 +11,8 @@ original Lovable/TanStack Start prototype
 (`vexsul-industrial-intelligence-cloud-platform`). The rebuild preserves the
 original's visual identity, information architecture and interactions while
 moving to a conventional, framework-native Next.js App Router codebase. See
-[`docs/MIGRATION_PLAN.md`](docs/MIGRATION_PLAN.md) for the full assessment
-and [`docs/MIGRATION_PROGRESS.md`](docs/MIGRATION_PROGRESS.md) for what's
+[`docs/migration/MIGRATION_PLAN.md`](docs/migration/MIGRATION_PLAN.md) for the full assessment
+and [`docs/migration/MIGRATION_PROGRESS.md`](docs/migration/MIGRATION_PROGRESS.md) for what's
 done versus outstanding.
 
 ## Stack
@@ -126,7 +126,7 @@ backend is a matter of replacing each service's mock implementation with an
 No automated test suite exists yet (the source prototype had none either).
 Recommended next step: Vitest + React Testing Library for components and
 services, Playwright for the auth → dashboard → work order → report
-end-to-end path. Tracked as outstanding in `docs/MIGRATION_PROGRESS.md`.
+end-to-end path. Tracked as outstanding in `docs/migration/MIGRATION_PROGRESS.md`.
 
 ## Git workflow
 
