@@ -3,6 +3,31 @@
 Status: process definition for how VEXSUL is built from here forward.
 No existing workflow document to reconcile against — this is new.
 
+## Monorepo commands (added Phase 3.5)
+
+Run from the repository root (npm workspaces):
+
+| Command | What it does |
+|---|---|
+| `npm install` | Installs and links all workspaces (single root `node_modules`) |
+| `npm run dev:web` | Starts the Next.js dev server (`apps/web`) |
+| `npm run build:web` | Production build of `apps/web` |
+| `npm run dev:api` / `build:api` | Honest placeholders — `apps/api` isn't implemented yet, prints why and exits 0 |
+| `npm run dev:simulation` / `build:simulation` | Same — `apps/simulation` isn't implemented yet |
+| `npm run lint` | Lints `apps/web` |
+| `npm run typecheck` | Typechecks `apps/web` (`tsc --noEmit`) |
+| `npm run test` | Reports no automated test suite exists yet (honest, not a fake pass) |
+
+To work within a single package directly: `npm run <script> --workspace=apps/web`
+(or `packages/shared`, etc.) — useful for passing extra flags, since
+double-delegated scripts (`dev:web` → `dev` --workspace) don't reliably
+forward extra CLI args through `--`.
+
+A developer working on frontend should be able to `cd apps/web` (or
+just use the root `:web` scripts) and never need to think about the
+rest of the tree. Same for backend/database/simulation once those are
+real. See [`../architecture/SOFTWARE_ARCHITECTURE_V3.md` §1a](../architecture/SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35).
+
 ## Flow
 
 ```

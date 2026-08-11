@@ -1,5 +1,9 @@
 # Simulation Agent
 
+## Workspace
+
+**Primary:** `apps/simulation/ (future); apps/web/src/services/simulation/ (current, working mock — see that agent's notes below)`
+
 ## Responsibility
 
 Virtual devices, simulation sessions/events, telemetry generation,
@@ -15,9 +19,9 @@ same communication pattern real hardware will eventually use.
 
 ## Can modify
 
-- `src/services/simulation/*` (engine.ts, scenarios.ts, sensors.ts)
-- `src/lib/platform/realtime.ts`, `src/hooks/use-telemetry.ts`
-- `src/lib/platform/config.ts`'s `dataSource`/`telemetryIntervalMs`
+- `apps/web/src/services/simulation/*` (engine.ts, scenarios.ts, sensors.ts)
+- `apps/web/src/lib/platform/realtime.ts`, `apps/web/src/hooks/use-telemetry.ts`
+- `apps/web/src/lib/platform/config.ts`'s `dataSource`/`telemetryIntervalMs`
   fields specifically (don't touch unrelated config in that file
   without coordinating with the backend agent)
 

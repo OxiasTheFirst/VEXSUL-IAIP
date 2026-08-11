@@ -1,15 +1,15 @@
 # VEXSUL — API Specification (V3)
 
 Status: **Contract definition — not yet implemented.** This is the
-integration contract the frontend (`src/lib/platform/endpoints.ts` and
-`src/lib/services/*`) is already written against. It is framework-
+integration contract the frontend (`apps/web/src/lib/platform/endpoints.ts` and
+`apps/web/src/lib/services/*`) is already written against. It is framework-
 agnostic — valid whether [Candidate A or B](BACKEND_ARCHITECTURE_V3.md)
 wins. All paths are relative to `NEXT_PUBLIC_API_BASE_URL` (default
-`/api/v1`, see `src/lib/platform/config.ts`).
+`/api/v1`, see `apps/web/src/lib/platform/config.ts`).
 
 Every endpoint below requires authentication (a valid access token)
 unless marked **Public**. Every write endpoint requires the RBAC
-permission noted, matching `src/lib/platform/rbac.ts`'s `Permission`
+permission noted, matching `apps/web/src/lib/platform/rbac.ts`'s `Permission`
 union — see [`BACKEND_ARCHITECTURE_V3.md` §4](BACKEND_ARCHITECTURE_V3.md#4-what-both-candidates-agree-on)
 for the shared business rules (audit logging, soft delete, immutable
 maintenance history) that apply across all of these.
@@ -27,7 +27,7 @@ maintenance history) that apply across all of these.
 
 Errors: `401` invalid credentials, `403` account suspended, `422`
 validation, `429` rate-limited. Matches the frontend's login → OTP →
-company-select flow (`src/app/login`, `/otp`, `/company-select`).
+company-select flow (`apps/web/src/app/login`, `/otp`, `/company-select`).
 
 ## Companies & Sites
 
@@ -51,7 +51,7 @@ Frontend reference: `/app/company` page, `equipmentService`-adjacent
 | GET | `/roles` | List roles | `user.read` |
 | GET | `/permissions` | List permissions | `user.read` |
 
-Frontend reference: `/app/users`, `src/lib/services/user-service.ts`
+Frontend reference: `/app/users`, `apps/web/src/lib/services/user-service.ts`
 (`list`, `get`, `invite`).
 
 ## Equipment
@@ -64,7 +64,7 @@ Frontend reference: `/app/users`, `src/lib/services/user-service.ts`
 | GET | `/equipment-categories` | Category list (Forklift, Generator, Crane…) | `asset.read` |
 
 Frontend reference: `/app/assets`, `/app/assets/[id]`,
-`src/lib/services/equipment-service.ts`.
+`apps/web/src/lib/services/equipment-service.ts`.
 
 ## Digital Equipment Passport
 
@@ -136,7 +136,7 @@ Frontend reference: `/app/maintenance`.
 | POST | `/work-orders/{id}/close` | Close (not yet in `endpoints.ts` — add when built) | `workorder.close` |
 
 Frontend reference: `/app/work-orders`, dashboard quick actions,
-`src/lib/services/work-order-service.ts` (`list`, `get`, `create`, `assign`).
+`apps/web/src/lib/services/work-order-service.ts` (`list`, `get`, `create`, `assign`).
 
 ## Inspections
 
@@ -169,7 +169,7 @@ Frontend reference: `/app`, `/app/analytics`.
 | GET | `/reports/{id}/export` | Export as PDF/Excel/CSV | `report.export` |
 
 Frontend reference: `/app/reports`,
-`src/lib/services/report-service.ts` — already implements the full
+`apps/web/src/lib/services/report-service.ts` — already implements the full
 `generate()`/`exportReport()` contract against mock data; this is the
 most "backend-ready" service in the codebase.
 
@@ -181,7 +181,7 @@ most "backend-ready" service in the codebase.
 | POST | `/notifications/{id}/read` | Mark read | *(implicit)* |
 
 Frontend reference: `/app/notifications`,
-`src/lib/services/notification-service.ts`.
+`apps/web/src/lib/services/notification-service.ts`.
 
 ## Simulation
 
@@ -194,7 +194,7 @@ Frontend reference: `/app/notifications`,
 
 See [`SIMULATION_ARCHITECTURE_V3.md`](SIMULATION_ARCHITECTURE_V3.md).
 Currently fully client-side in the frontend
-(`src/services/simulation/*`) — these endpoints don't exist yet because
+(`apps/web/src/services/simulation/*`) — these endpoints don't exist yet because
 the simulation runs entirely in-browser today.
 
 ## Audit
@@ -216,4 +216,4 @@ the simulation runs entirely in-browser today.
 
 - [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md) — which framework implements this
 - [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) — the tables behind each resource
-- `src/lib/platform/endpoints.ts` — the exact frontend-side contract this document mirrors
+- `apps/web/src/lib/platform/endpoints.ts` — the exact frontend-side contract this document mirrors

@@ -4,10 +4,27 @@ Tracks the Next.js migration of VEXSUL from the Lovable/TanStack Start
 prototype (`vexsul-industrial-intelligence-cloud-platform`) into this
 repository, against the plan in [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md).
 
-Last updated: end of Phase 3 (documentation & project intelligence).
-Frontend migration status (Phase 2): **all 18 source routes ported,
-building, and functionally wired.** Remaining work is listed under
-[Outstanding](#outstanding) below.
+Last updated: end of Phase 3.5 (monorepo restructuring). Frontend
+migration status (Phase 2): **all 18 source routes ported, building,
+and functionally wired** — now located at `apps/web/` rather than the
+repository root (see Phase 3.5 update below). Remaining work is listed
+under [Outstanding](#outstanding) below.
+
+## Phase 3.5 update (monorepo restructuring)
+
+The repository is now an npm-workspaces monorepo
+(`apps/web`, `apps/api`, `apps/simulation`, `packages/*`,
+`infrastructure/*`). The frontend moved from the repo root to
+`apps/web/` — same code, verified working identically post-move
+(`npm run build:web` clean, all 19 routes, live route smoke test
+passed). No route/feature status below changed as a result — this
+section is a pointer, not a rewrite of the table. See
+[`../CHANGELOG.md`](../CHANGELOG.md) "Phase 3.5" and
+[`../DEVELOPMENT_STATE.md`](../DEVELOPMENT_STATE.md) for full detail,
+including one new finding: `npm run lint` (run for the first time this
+session) surfaced 12 pre-existing errors + 8 warnings across 15 files,
+unrelated to the restructuring — see those documents for the complete
+list.
 
 ## Phase 3 update (documentation & project intelligence)
 
@@ -56,8 +73,10 @@ matching the source 1:1). No route was dropped.
   `useParams`/`createFileRoute` usage converted to `next/link` +
   `next/navigation` equivalents. Verified via `grep` — zero references to
   `@tanstack/react-router`, `import.meta`, `VITE_*`, or `vite.config.*`
-  remain anywhere in `src/`.
-- **Service layer**: `src/lib/services/*` (equipment, work orders, users,
+  remain anywhere in `apps/web/src/` (path updated during the Phase 3.5
+  monorepo restructuring — this route/navigation work happened before
+  that move, when the app lived at the repo root).
+- **Service layer**: `apps/web/src/lib/services/*` (equipment, work orders, users,
   notifications, reports) — a clean boundary the UI calls instead of
   touching `mock-data.ts` directly, so the real backend can be dropped in
   later without component changes.
@@ -85,7 +104,7 @@ These are documented decisions, not oversights:
    the real in-memory list, per the "don't fake it" instruction.
 2. **No `/app/*` route guard**, matching source's behaviour exactly (open
    decision from Phase 1, resolved as "keep no-guard"). One-line addition
-   to `src/app/app/layout.tsx` when real auth lands.
+   to `apps/web/src/app/app/layout.tsx` when real auth lands.
 3. **PDF/document downloads are honestly-scoped placeholders.** Passport
    "Download" PDF uses `window.print()` (a real, working save-as-PDF path).
    Per-document downloads on the asset passport generate a real `.txt` file

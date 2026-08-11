@@ -87,7 +87,7 @@ Runtime Hours · Speed · Load Cell.
 
 Cross-referenced against `sensor_readings`
 (`DATABASE_ARCHITECTURE_V3.md` §2) and the frontend's
-`src/services/simulation/sensors.ts`, which implements exactly this set
+`apps/web/src/services/simulation/sensors.ts`, which implements exactly this set
 (`battery, temperature, humidity, vibration, current, voltage, gps,
 runtime_hours, speed, load` — "load" corresponding to Volume 5's "Load
 Cell"). No deviation found here — this is one of the cleanest
@@ -98,7 +98,7 @@ alignments between the uploaded architecture and the shipped frontend.
 Forklifts · Generators · Conveyors · Cranes · Industrial Vehicles ·
 Warehouse Assets. Matches `equipment_categories` in
 [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) and the
-categories already used in `src/lib/mock-data.ts` (Forklift, Generator,
+categories already used in `apps/web/src/lib/mock-data.ts` (Forklift, Generator,
 Crane, Warehouse, Manufacturing, AGV) — the frontend additionally has
 "Manufacturing" and "AGV," not listed in Volume 5, flagged for Volume 5
 to be updated or the frontend categories to be trimmed once reviewed.

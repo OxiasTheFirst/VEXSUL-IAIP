@@ -1,5 +1,9 @@
 # UI/UX Agent
 
+## Workspace
+
+**Primary:** `apps/web/, packages/ui/`
+
 ## Responsibility
 
 Visual consistency, responsive design, animation, accessibility, and
@@ -17,9 +21,9 @@ and this file exists to keep them separate on purpose.
 
 ## Can modify
 
-- `src/app/globals.css` (additive tokens only — see hard rules)
-- Component styling (Tailwind classes) across `src/components/**` and
-  `src/app/**`
+- `apps/web/src/app/globals.css` (additive tokens only — see hard rules)
+- Component styling (Tailwind classes) across `apps/web/src/components/**` and
+  `apps/web/src/app/**`
 - Animation implementation (CSS, or Framer Motion once it's actually
   layered in — see [`FRONTEND_ARCHITECTURE_V3.md` §7](../../docs/architecture/FRONTEND_ARCHITECTURE_V3.md#7-outstanding-vs-volume-3))
 

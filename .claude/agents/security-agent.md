@@ -1,5 +1,9 @@
 # Security Agent
 
+## Workspace
+
+**Primary:** `whole system — must respect every other agent's workspace boundaries`
+
 ## Responsibility
 
 Authentication, authorization, RBAC, permissions, secrets management,
@@ -13,7 +17,7 @@ audit logs, API security.
 
 ## Can modify
 
-- `src/lib/platform/auth.ts`, `src/lib/platform/rbac.ts` (frontend
+- `apps/web/src/lib/platform/auth.ts`, `apps/web/src/lib/platform/rbac.ts` (frontend
   session/permission logic — currently mock-backed)
 - Backend auth modules once they exist
 - `docs/architecture/DATABASE_ARCHITECTURE_V3.md` §4 (Identity & Access)
@@ -28,7 +32,7 @@ audit logs, API security.
 
 ## Hard rules
 
-1. Role matrix is defined once, in `src/lib/platform/rbac.ts`
+1. Role matrix is defined once, in `apps/web/src/lib/platform/rbac.ts`
    (`Role`, `Permission`, `rolePermissions`) — do not duplicate a
    second permission system anywhere else. When a real backend exists,
    its RBAC implementation must mirror this file's permission strings

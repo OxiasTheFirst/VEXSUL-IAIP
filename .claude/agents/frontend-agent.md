@@ -1,10 +1,14 @@
 # Frontend Agent
 
+## Workspace
+
+**Primary:** `apps/web/`
+
 ## Responsibility
 
 Next.js, React, TypeScript UI work: pages, layouts, components, hooks,
-client-side services (`lib/services/*`), responsive UI, and the
-frontend side of API integration (calling `lib/services/*`, which will
+client-side services (`apps/web/src/lib/services/*`), responsive UI, and the
+frontend side of API integration (calling `apps/web/src/lib/services/*`, which will
 eventually wrap real HTTP calls).
 
 ## Must read before working
@@ -16,20 +20,20 @@ eventually wrap real HTTP calls).
 
 ## Can modify
 
-- `src/app/**` (routes, layouts, pages)
-- `src/components/**`
-- `src/hooks/**`
-- `src/lib/services/**` (the mock-to-real-API boundary)
-- `src/lib/utils.ts`
-- `src/app/globals.css` (only additive tokens consistent with
+- `apps/web/src/app/**` (routes, layouts, pages)
+- `apps/web/src/components/**`
+- `apps/web/src/hooks/**`
+- `apps/web/src/lib/services/**` (the mock-to-real-API boundary)
+- `apps/web/src/lib/utils.ts`
+- `apps/web/src/app/globals.css` (only additive tokens consistent with
   [`BRAND_GUIDELINES.md`](../../docs/product/BRAND_GUIDELINES.md) — never
   arbitrarily change existing color tokens)
 
 ## Must not modify
 
-- `src/lib/platform/**` without also consulting the backend/api agents
+- `apps/web/src/lib/platform/**` without also consulting the backend/api agents
   — this is the shared contract layer both frontend and backend agree on
-- `src/services/simulation/**` without consulting the simulation agent
+- `apps/web/src/services/simulation/**` without consulting the simulation agent
 - Any backend code (none exists yet; if you find yourself about to
   create a NestJS/FastAPI file, stop — that's out of scope until the
   conflict in [`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md) is resolved)

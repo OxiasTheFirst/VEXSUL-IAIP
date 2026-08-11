@@ -6,7 +6,12 @@ coding agents, and the software/simulation/hardware teams alike.
 
 **Start at [`../CLAUDE.md`](../CLAUDE.md)** if you're an AI agent about
 to make a change. Start at [`DEVELOPMENT_STATE.md`](DEVELOPMENT_STATE.md)
-if you just want to know where the project currently stands.
+if you just want to know where the project currently stands. As of
+Phase 3.5, this is a **monorepo** — see
+[`../README.md`](../README.md) and
+[`architecture/SOFTWARE_ARCHITECTURE_V3.md` §1a](architecture/SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35)
+for the `apps/*`/`packages/*` layout before assuming any path below is
+still at the repository root.
 
 ## ⚠️ One open conflict affects most of this documentation
 
@@ -86,3 +91,13 @@ documents disagree with each other, or with this project's own working
 assumptions, is flagged explicitly rather than silently resolved — see
 the conflict list in
 [`../CLAUDE.md`](../CLAUDE.md#conflict-rule).
+
+Phase 3.5 (monorepo restructuring) followed — see
+[`../CHANGELOG.md`](../CHANGELOG.md) for exactly what moved, and
+[`DEVELOPMENT_STATE.md`](DEVELOPMENT_STATE.md) for the current
+snapshot. Every path in this documentation tree that used to read
+`src/...` now reads `apps/web/src/...`, updated at that time — except
+[`migration/MIGRATION_PLAN.md`](migration/MIGRATION_PLAN.md), which is
+a frozen historical record and was deliberately left describing the
+pre-monorepo layout (with a preface note explaining the translation)
+rather than rewritten.

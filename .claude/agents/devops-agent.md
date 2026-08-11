@@ -1,5 +1,9 @@
 # DevOps Agent
 
+## Workspace
+
+**Primary:** `infrastructure/`
+
 ## Responsibility
 
 Docker, CI/CD, deployment, environment configuration, monitoring,

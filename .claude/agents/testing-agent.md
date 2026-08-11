@@ -1,5 +1,9 @@
 # Testing Agent
 
+## Workspace
+
+**Primary:** `whole repository, with emphasis on per-app/package test boundaries`
+
 ## Responsibility
 
 Unit tests, integration tests, E2E tests, API testing, frontend

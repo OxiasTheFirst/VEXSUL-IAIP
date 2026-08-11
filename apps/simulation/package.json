@@ -1,0 +1,10 @@
+{
+  "name": "@vexsul/simulation",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VEXSUL standalone IoT/device simulation service — architectural boundary only, not yet implemented. See README.md in this directory.",
+  "scripts": {
+    "dev": "node scaffold-notice.js",
+    "build": "node scaffold-notice.js"
+  }
+}

@@ -6,17 +6,30 @@ describes intent at a fairly high level; this document describes what is
 **actually built and running today**, which is more specific than — and
 in every material respect consistent with — Volume 3.
 
+## 0. Monorepo location (added Phase 3.5)
+
+This entire document describes **`apps/web/`** — as of Phase 3.5, the
+frontend is one workspace in the VEXSUL monorepo, not the repository
+root. Every path below is relative to `apps/web/` unless stated
+otherwise (i.e. "`src/lib/services/*`" below means
+`apps/web/src/lib/services/*`). See
+[`SOFTWARE_ARCHITECTURE_V3.md` §1a](SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35)
+for the full monorepo layout. Boundary rule: `apps/web` must never
+access PostgreSQL or any database directly, and must never contain
+backend (NestJS/FastAPI) logic — it talks to `apps/api` over HTTP only,
+once that exists.
+
 ## 1. Stack (as built)
 
-| Layer | Volume 3 (planned) | VEXSUL-IAIP (actual, `package.json`) |
+| Layer | Volume 3 (planned) | VEXSUL-IAIP (actual, `apps/web/package.json`) |
 |---|---|---|
 | Framework | Next.js 15 | **Next.js 16.3.0**, App Router, Turbopack |
 | UI library | React | React 19.2.8 |
 | Language | TypeScript | TypeScript 5, strict mode |
-| Styling | Tailwind CSS | Tailwind CSS v4 (CSS-first config — no `tailwind.config.ts`, see `src/app/globals.css`) |
-| Components | shadcn/ui | shadcn/ui `new-york` style, 46 primitives in `src/components/ui/` |
+| Styling | Tailwind CSS | Tailwind CSS v4 (CSS-first config — no `tailwind.config.ts`, see `apps/web/src/app/globals.css`) |
+| Components | shadcn/ui | shadcn/ui `new-york` style, 46 primitives in `apps/web/src/components/ui/` |
 | Animation | Framer Motion | Installed, not yet layered on (CSS animation preserved from source prototype; see [Outstanding](#7-outstanding-vs-volume-3) below) |
-| Server state | TanStack Query | Installed and provisioned in `src/app/providers.tsx`; not yet used by any page (all data currently comes from synchronous/promise-based mock services, not real network calls) |
+| Server state | TanStack Query | Installed and provisioned in `apps/web/src/app/providers.tsx`; not yet used by any page (all data currently comes from synchronous/promise-based mock services, not real network calls) |
 | Forms | React Hook Form | Used throughout — every dialog/form in the app |
 | Validation | Zod | Paired with React Hook Form via `@hookform/resolvers/zod` throughout |
 | Charts | Recharts | v2.15.4 (pinned — v3 has breaking type changes against the shadcn chart primitives), used on dashboard/analytics/reports |
@@ -28,33 +41,39 @@ and is a pragmatic Phase 2 decision, not a silent architecture change.
 ## 2. Directory structure (actual)
 
 ```
-src/
-  app/                          Next.js App Router routes
-    layout.tsx                  Root layout — fonts (<link> tags), metadata, <Providers>
-    providers.tsx                TanStack QueryClientProvider + Sonner <Toaster>
-    page.tsx                     "/"            marketing landing page
-    not-found.tsx / error.tsx / global-error.tsx
-    login/  otp/  company-select/                auth flow (3 screens)
-    app/                          "/app"          the console shell
-      layout.tsx                  sidebar / top nav / bottom nav / FAB — client component,
-                                   matchMedia-driven responsive collapse
-      page.tsx                     "/app"          dashboard (desktop + mobile variants)
-      analytics/ assets/ company/ devices/ help/ maintenance/
-      notifications/ reports/ settings/ users/ work-orders/    (page.tsx each)
-      assets/[id]/                 digital equipment passport — 10 tabs, dynamic route
-  components/
-    ui/                          shadcn/Radix primitives (46 files, all "use client")
-    vexsul/                      domain components — see §4
-  lib/
-    mock-data.ts                  all seed/demo data (equipment, work orders, users,
-                                   notifications, branches, company, KPI series…)
-    platform/                     auth.ts, config.ts, endpoints.ts, http.ts, rbac.ts, realtime.ts
-    services/                     equipment-service.ts, work-order-service.ts, user-service.ts,
-                                   notification-service.ts, report-service.ts
-    utils.ts                      cn() — clsx + tailwind-merge
-  services/simulation/           engine.ts, scenarios.ts, sensors.ts — telemetry simulation
-  hooks/                          use-mobile.tsx, use-telemetry.ts
+apps/web/
+  package.json                  @vexsul/web — its own dependency tree
+  next.config.ts / tsconfig.json / components.json / eslint.config.mjs
+  src/
+    app/                          Next.js App Router routes
+      layout.tsx                  Root layout — fonts (<link> tags), metadata, <Providers>
+      providers.tsx                TanStack QueryClientProvider + Sonner <Toaster>
+      page.tsx                     "/"            marketing landing page
+      not-found.tsx / error.tsx / global-error.tsx
+      login/  otp/  company-select/                auth flow (3 screens)
+      app/                          "/app"          the console shell
+        layout.tsx                  sidebar / top nav / bottom nav / FAB — client component,
+                                     matchMedia-driven responsive collapse
+        page.tsx                     "/app"          dashboard (desktop + mobile variants)
+        analytics/ assets/ company/ devices/ help/ maintenance/
+        notifications/ reports/ settings/ users/ work-orders/    (page.tsx each)
+        assets/[id]/                 digital equipment passport — 10 tabs, dynamic route
+    components/
+      ui/                          shadcn/Radix primitives (46 files, all "use client")
+      vexsul/                      domain components — see §4
+    lib/
+      mock-data.ts                  all seed/demo data (equipment, work orders, users,
+                                     notifications, branches, company, KPI series…)
+      platform/                     auth.ts, config.ts, endpoints.ts, http.ts, rbac.ts, realtime.ts
+      services/                     equipment-service.ts, work-order-service.ts, user-service.ts,
+                                     notification-service.ts, report-service.ts
+      utils.ts                      cn() — clsx + tailwind-merge
+    services/simulation/           engine.ts, scenarios.ts, sensors.ts — telemetry simulation
+    hooks/                          use-mobile.tsx, use-telemetry.ts
 ```
+
+(Everything under `src/` is byte-for-byte what Phase 2 built — only its
+parent location changed in Phase 3.5, from the repo root to `apps/web/`.)
 
 ## 3. Routing (App Router)
 
@@ -69,7 +88,7 @@ Next's route-groups documentation, which was consulted during migration.
 This matches the source prototype's behavior exactly and was an
 explicit, documented decision during migration (see
 `docs/migration/MIGRATION_PLAN.md`), not an oversight. Adding one is a
-small, localized change to `src/app/app/layout.tsx` once real
+small, localized change to `apps/web/src/app/app/layout.tsx` once real
 authentication exists.
 
 ## 4. Component architecture
@@ -94,7 +113,7 @@ plain server components — no directive needed.
 ## 5. State management & data flow
 
 **Today:** no real network layer exists. Every page calls a function
-from `src/lib/services/*`, each of which:
+from `apps/web/src/lib/services/*`, each of which:
 1. Reads from (and, for create/update actions, mutates) an in-memory
    store seeded from `mock-data.ts`.
 2. Returns a `Promise` with a simulated network delay (150–700ms
@@ -104,7 +123,7 @@ from `src/lib/services/*`, each of which:
 This means every page already has the `async`/loading-state shape a
 real API integration needs — swapping a service's internals for real
 `fetch`/`http.ts` calls requires **zero component changes**, only
-changes inside `src/lib/services/*`.
+changes inside `apps/web/src/lib/services/*`.
 
 **TanStack Query** is provisioned (`QueryClientProvider` wraps the whole
 app in `providers.tsx`) but not yet used — pages currently call services
@@ -146,6 +165,10 @@ Tracked honestly (see also
   fonts render), only in mechanism.
 - **No automated tests** — no Vitest/RTL/Playwright yet.
 - **No route guard**, as noted in §3.
+- **`packages/shared` and `packages/api-contracts` are not yet consumed**
+  — added in Phase 3.5 as scaffolding; `apps/web`'s local types in
+  `mock-data.ts`/`lib/services/*` still define their own equivalents.
+  See those packages' own READMEs for the reconciliation plan.
 
 ## See also
 

@@ -1,0 +1,10 @@
+{
+  "name": "@vexsul/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VEXSUL backend — architectural boundary only, not yet implemented. See README.md in this directory and docs/architecture/BACKEND_ARCHITECTURE_V3.md before writing any code here.",
+  "scripts": {
+    "dev": "node scaffold-notice.js",
+    "build": "node scaffold-notice.js"
+  }
+}

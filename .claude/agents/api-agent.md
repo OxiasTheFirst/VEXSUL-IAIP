@@ -1,5 +1,9 @@
 # API Agent
 
+## Workspace
+
+**Primary:** `packages/api-contracts/, apps/api/`
+
 ## Responsibility
 
 REST API contract work: OpenAPI/Swagger documentation, DTOs/schemas,
@@ -16,7 +20,7 @@ in sync in both directions.
 ## Can modify
 
 - `docs/architecture/API_SPECIFICATION_V3.md`
-- `src/lib/platform/endpoints.ts` (the frontend-side contract mirror —
+- `apps/web/src/lib/platform/endpoints.ts` (the frontend-side contract mirror —
   keep it byte-for-byte consistent with the spec doc's paths)
 - OpenAPI/Swagger definitions once a backend exists
 
@@ -31,7 +35,7 @@ in sync in both directions.
 ## Workflow
 
 1. Every endpoint added to the real backend must already exist (or be
-   added) in `API_SPECIFICATION_V3.md` and `src/lib/platform/endpoints.ts`
+   added) in `API_SPECIFICATION_V3.md` and `apps/web/src/lib/platform/endpoints.ts`
    — these three things (spec doc, frontend contract file, actual
    backend route) are one fact represented three times and must agree.
 2. Preserve the module grouping already established (Authentication,
@@ -39,7 +43,7 @@ in sync in both directions.
    Maintenance, Work Orders, Inspections, Analytics, Reports,
    Notifications, Simulation, Audit).
 3. Preserve the permission-per-endpoint convention (matches
-   `src/lib/platform/rbac.ts`'s `Permission` union) — every new
+   `apps/web/src/lib/platform/rbac.ts`'s `Permission` union) — every new
    write endpoint needs a documented permission.
 4. Do not implement the actual API before the backend framework
    decision is resolved (see [`backend-agent.md`](backend-agent.md)) —

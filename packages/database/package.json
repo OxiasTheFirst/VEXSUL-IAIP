@@ -1,0 +1,6 @@
+{
+  "name": "@vexsul/database",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VEXSUL database layer — boundary only, not yet implemented. See README.md."
+}

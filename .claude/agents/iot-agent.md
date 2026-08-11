@@ -1,5 +1,9 @@
 # IoT Agent
 
+## Workspace
+
+**Primary:** `apps/api/, apps/simulation/, infrastructure/mqtt/`
+
 ## Responsibility
 
 MQTT, EMQX/broker integration, physical device management, telemetry
@@ -25,7 +29,7 @@ the software-mirror side of the same architecture.
 - Frontend telemetry display components (`components/vexsul/live-telemetry.tsx`)
   — that's the frontend agent's domain; this agent defines what data
   arrives, not how it's rendered
-- Simulation engine code (`src/services/simulation/*`) — that's the
+- Simulation engine code (`apps/web/src/services/simulation/*`) — that's the
   simulation agent's domain, even though it targets the same eventual
   data shape
 - Database schema directly (coordinate with the database agent)
@@ -54,7 +58,7 @@ the software-mirror side of the same architecture.
 
 1. Read the docs above.
 2. Cross-check any new sensor/device type against
-   `src/services/simulation/sensors.ts` — the simulation layer already
+   `apps/web/src/services/simulation/sensors.ts` — the simulation layer already
    models the target sensor set faithfully; new hardware capability
    should extend that same set, not diverge from it.
 3. Do not implement live MQTT/EMQX connectivity until explicitly

@@ -22,6 +22,34 @@ orders, digital equipment passports, IoT connectivity, simulation,
 analytics, predictive maintenance, and role-based access control in one
 cloud platform. (Volume 1 §1)
 
+## 1a. Repository structure (monorepo, added Phase 3.5)
+
+`VEXSUL-IAIP` is an npm-workspaces monorepo, restructured this way
+specifically so the codebase doesn't become one large, hard-to-navigate
+application as backend/simulation/database work starts:
+
+```
+apps/
+  web/            Next.js frontend — fully built (this is what Phase 2 produced)
+  api/            Backend boundary only — NOT implemented (blocked, see §8 below)
+  simulation/     Future standalone MQTT simulator boundary — NOT implemented.
+                  The CURRENT working simulator lives inside
+                  apps/web/src/services/simulation/, unchanged.
+packages/
+  shared/         Genuinely shared TS types (EquipmentStatus, UserRole, etc.)
+  api-contracts/  Draft DTOs shared between apps/web and apps/api
+  database/       Future ORM schema — empty, blocked on §8's decision
+  config/         Empty — no second app yet to justify shared config
+  ui/             Empty — no second UI surface yet to justify shared components
+infrastructure/
+  docker/ mqtt/ redis/ deployment/    Scaffolding only
+```
+
+See [`../development/DEVELOPMENT_WORKFLOW.md`](../development/DEVELOPMENT_WORKFLOW.md)
+and [`../../CHANGELOG.md`](../../CHANGELOG.md) "Phase 3.5" for the full
+restructuring record, and each `apps/*`/`packages/*` directory's own
+`README.md` for its specific boundary rules.
+
 ## 2. Objectives (Volume 1 §2)
 
 Centralize industrial asset information; digitize maintenance
@@ -102,7 +130,7 @@ Auditor, Viewer. Permissions are enforced on both backend and frontend;
 every request must be validated before accessing equipment, telemetry,
 or reports.
 
-**Frontend implementation note:** `src/lib/platform/rbac.ts` implements
+**Frontend implementation note:** `apps/web/src/lib/platform/rbac.ts` implements
 this matrix and additionally defines a **`supervisor`** role (between
 Manager and Technician) that does not appear in Volume 1's role list.
 This was carried over from the source Lovable prototype's navigation
@@ -146,10 +174,10 @@ introduced by this documentation pass:
   SQLAlchemy, Alembic, Redis (future), MQTT Broker, WebSocket, Docker."*
 - Volume 6 "Target Infrastructure": *"Backend: Docker + FastAPI."*
 - The frontend code already written against this contract carries the
-  same assumption: `src/lib/platform/endpoints.ts`'s header comment
+  same assumption: `apps/web/src/lib/platform/endpoints.ts`'s header comment
   reads *"Handlers are not implemented yet; the shapes below are the
   integration contract for the FastAPI team,"* and
-  `src/lib/platform/config.ts` describes the REST base as *"FastAPI
+  `apps/web/src/lib/platform/config.ts` describes the REST base as *"FastAPI
   service, versioned per Volume 4."* These comments were written during
   the frontend migration, before this documentation phase, directly
   against the uploaded Volume 4 spec.

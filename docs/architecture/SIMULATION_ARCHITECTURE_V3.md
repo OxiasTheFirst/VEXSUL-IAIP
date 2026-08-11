@@ -3,9 +3,23 @@
 Status: **Partially implemented.** Consolidated from
 `VEXSUL_Architecture_V3_Volume_5_Simulation_IoT_Architecture.docx`
 (simulation portions), cross-checked against the actually-shipped
-`src/services/simulation/*` in this repository. See
+`apps/web/src/services/simulation/*` in this repository. See
 [`IOT_ARCHITECTURE_V3.md`](IOT_ARCHITECTURE_V3.md) for the IoT/hardware
 portions of the same source document.
+
+## 0. Monorepo location (added Phase 3.5) — two different things share the word "simulation"
+
+**`apps/web/src/services/simulation/`** — the code described throughout
+this document below — is the **current, working, client-side**
+simulator. It is not going anywhere; Phase 3.5 did not move it.
+
+**`apps/simulation/`** is a separate, currently-empty workspace for the
+**future, standalone** simulation service (see
+[`SOFTWARE_ARCHITECTURE_V3.md` §1a](SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35)
+and `apps/simulation/README.md`) that will eventually publish over
+MQTT/EMQX to mimic real hardware, replacing (or running alongside) the
+in-browser generator once a backend exists. Don't confuse the two when
+reading "simulation" elsewhere in the docs — check which path is meant.
 
 ## Objectives (Volume 5)
 
@@ -43,7 +57,7 @@ Dashboard               ← this repository, already built and consuming
 
 ## What's actually implemented today
 
-`src/services/simulation/` — three files, all client-side, no network
+`apps/web/src/services/simulation/` — three files, all client-side, no network
 calls, no persistence:
 
 | File | Role |
@@ -66,7 +80,7 @@ in [`DATABASE_ARCHITECTURE_V3.md` §6](DATABASE_ARCHITECTURE_V3.md#6-simulation-
 There is no "start simulation session" action, no persisted event log,
 and no MQTT publish step — the frontend generates values directly in
 the browser on a timer, matching `NEXT_PUBLIC_TELEMETRY_INTERVAL_MS`
-(`src/lib/platform/config.ts`, default 2000ms).
+(`apps/web/src/lib/platform/config.ts`, default 2000ms).
 
 ## Simulation modules (Volume 5 — target, not all built)
 
@@ -81,7 +95,7 @@ Normal operation · Low battery · High temperature · Sensor failure ·
 Motor overload · Maintenance due · RFID unauthorized access · Device
 offline · GPS movement · Emergency shutdown.
 
-**Frontend implementation status:** `src/services/simulation/scenarios.ts`
+**Frontend implementation status:** `apps/web/src/services/simulation/scenarios.ts`
 should be checked directly for the exact current scenario list before
 extending it — this document does not restate its contents verbatim to
 avoid drifting out of sync with the code; treat the file itself as
@@ -106,7 +120,7 @@ telemetry by mistake.
 > Replace simulated devices with ESP32 hardware while preserving APIs,
 > MQTT topics, database schema, and frontend components.
 
-This is why `src/lib/platform/config.ts`'s `dataSource: "simulation" |
+This is why `apps/web/src/lib/platform/config.ts`'s `dataSource: "simulation" |
 "live"` flag exists — the intent (already reflected in the frontend's
 own code comments) is that flipping this one flag, once a real backend
 exists, swaps every telemetry-consuming component from the client-side
@@ -122,4 +136,4 @@ once `dataSource` flips to `"live"`.
 
 - [`IOT_ARCHITECTURE_V3.md`](IOT_ARCHITECTURE_V3.md) — the hardware side of this same source document
 - [`DATABASE_ARCHITECTURE_V3.md` §6](DATABASE_ARCHITECTURE_V3.md#6-simulation-engine)
-- `src/services/simulation/*`, `src/lib/platform/config.ts`, `src/lib/platform/realtime.ts`
+- `apps/web/src/services/simulation/*`, `apps/web/src/lib/platform/config.ts`, `apps/web/src/lib/platform/realtime.ts`

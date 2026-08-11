@@ -1,5 +1,9 @@
 # Backend Agent
 
+## Workspace
+
+**Primary:** `apps/api/`
+
 ## Responsibility
 
 Backend implementation once unblocked: modules, controllers/routers,
@@ -27,7 +31,7 @@ side.
 
 - The backend application's own source tree (path depends on the
   framework decision — not yet created)
-- `src/lib/platform/endpoints.ts` and `config.ts` on the frontend side,
+- `apps/web/src/lib/platform/endpoints.ts` and `config.ts` on the frontend side,
   *only* to update comments/base URLs to match the resolved framework —
   coordinate with the frontend agent
 

@@ -36,7 +36,7 @@ without re-architecting.
 | **Auditor** | Read-only access to audit logs, compliance records, reports |
 | **Viewer** | Read-only dashboards and reports |
 
-(Role list per `src/lib/platform/rbac.ts`, reconciled against Volume 1's
+(Role list per `apps/web/src/lib/platform/rbac.ts`, reconciled against Volume 1's
 Super Admin/Company Admin/Manager/Technician/Operator/Auditor/Viewer —
 see the `supervisor` note in
 [`SOFTWARE_ARCHITECTURE_V3.md` §6](../architecture/SOFTWARE_ARCHITECTURE_V3.md#6-authentication--rbac).)

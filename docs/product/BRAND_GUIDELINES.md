@@ -1,7 +1,7 @@
 # VEXSUL — Brand Guidelines
 
 Status: documents the **established visual identity already shipped**
-in `src/app/globals.css`. This document does not introduce new colors
+in `apps/web/src/app/globals.css`. This document does not introduce new colors
 or change existing ones — it records what's there, per this phase's
 explicit instruction not to arbitrarily change established brand
 colors.
@@ -16,7 +16,7 @@ The product should read as: premium, industrial, African/Nigerian-
 oriented, technological, enterprise, modern, confident, minimal,
 professional.
 
-## Colors (exact tokens, `src/app/globals.css` `:root`)
+## Colors (exact tokens, `apps/web/src/app/globals.css` `:root`)
 
 ### Brand scale (`--vx-*`)
 
@@ -59,7 +59,7 @@ been authored yet, and no page in this app renders in light mode.
 | `--font-sans` | `"Inter", ui-sans-serif, system-ui, sans-serif` — body text, UI labels |
 | `--font-display` | `"IBM Plex Sans", "Inter", ui-sans-serif, system-ui, sans-serif` — headings |
 
-Both load via `<link>` tags in `src/app/layout.tsx` (Google Fonts CDN),
+Both load via `<link>` tags in `apps/web/src/app/layout.tsx` (Google Fonts CDN),
 not `next/font` — see
 [`FRONTEND_ARCHITECTURE_V3.md` §7](../architecture/FRONTEND_ARCHITECTURE_V3.md#7-outstanding-vs-volume-3).
 A monospace utility class (`.text-mono`) is used throughout for IDs,
@@ -136,4 +136,4 @@ architecture section exactly.
 ## See also
 
 - [`../architecture/FRONTEND_ARCHITECTURE_V3.md`](../architecture/FRONTEND_ARCHITECTURE_V3.md)
-- `src/app/globals.css` — the authoritative token source; this document summarizes it, does not replace it
+- `apps/web/src/app/globals.css` — the authoritative token source; this document summarizes it, does not replace it

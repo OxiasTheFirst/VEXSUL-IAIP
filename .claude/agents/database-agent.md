@@ -1,5 +1,9 @@
 # Database Agent
 
+## Workspace
+
+**Primary:** `packages/database/`
+
 ## Responsibility
 
 Schema design and implementation once backend work starts: ORM models
@@ -50,8 +54,8 @@ PostgreSQL, migrations, indexes, relationships, constraints.
 
 1. Read the docs above, including the actual source diagram for the
    module in question.
-2. Cross-check the frontend's mock types (`src/lib/mock-data.ts`,
-   `src/lib/services/*`) against the target schema — several
+2. Cross-check the frontend's mock types (`apps/web/src/lib/mock-data.ts`,
+   `apps/web/src/lib/services/*`) against the target schema — several
    reconciliation notes already exist in `DATABASE_ARCHITECTURE_V3.md`
    (equipment status enum, work order status enum, report type enum)
    flagging where the mock layer is simpler than the real schema. Don't

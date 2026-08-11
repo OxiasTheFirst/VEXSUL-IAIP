@@ -55,7 +55,7 @@ Phase 4 starts consistent rather than retrofitted.
 
 - UI code **never** imports `mock-data.ts` directly for anything that
   will eventually be a real API call — it goes through
-  `src/lib/services/*`. This is the single most important convention
+  `apps/web/src/lib/services/*`. This is the single most important convention
   in the codebase for making Phase 4 tractable: when a service's
   internals change from an in-memory store to a real `fetch`/`http.ts`
   call, no component should need to change.
@@ -63,7 +63,7 @@ Phase 4 starts consistent rather than retrofitted.
   mock implementations — so call sites are already written in the
   `async`/loading-state shape a real network call needs.
 - New services follow the existing naming pattern:
-  `src/lib/services/{domain}-service.ts`, exporting a
+  `apps/web/src/lib/services/{domain}-service.ts`, exporting a
   `{domain}Service` object with `list`/`get`/`create`/... methods and
   an `endpointsContract` reference into `platform/endpoints.ts`.
 

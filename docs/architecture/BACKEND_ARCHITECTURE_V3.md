@@ -1,11 +1,25 @@
 # VEXSUL — Backend Architecture (V3)
 
 Status: **UNRESOLVED CONFLICT — read this before writing any backend
-code.** No backend exists yet (by design — this repository is
-frontend-only through Phase 2). This document exists to prepare for
-Phase 4, and it documents **two mutually exclusive candidate stacks**
-rather than picking one, per the "do not silently replace previously
-established architecture" rule this documentation phase was given.
+code.** No backend exists yet (by design — this repository was
+frontend-only through Phase 2, and Phase 3.5 added only an empty
+architectural boundary, not implementation — see §0). This document
+exists to prepare for Phase 4, and it documents **two mutually
+exclusive candidate stacks** rather than picking one, per the "do not
+silently replace previously established architecture" rule this
+documentation phase was given.
+
+## 0. Monorepo location (added Phase 3.5)
+
+The future backend will live at **`apps/api/`** — currently an empty
+boundary (`package.json` with a placeholder script + a `README.md`
+restating this document's core warning). It will own database access
+via `packages/database/` and share request/response contracts with
+`apps/web` via `packages/api-contracts/`. See
+[`SOFTWARE_ARCHITECTURE_V3.md` §1a](SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35).
+Boundary rule: `apps/api` must never contain UI components, and
+`apps/web`/`apps/simulation` must never access the database directly —
+only `apps/api` does.
 
 ## 1. The conflict, in full
 
@@ -87,10 +101,10 @@ this decision.
 
 ## 2. Why this matters for the existing frontend code
 
-`src/lib/platform/endpoints.ts` (written during Phase 2, against Volume
+`apps/web/src/lib/platform/endpoints.ts` (written during Phase 2, against Volume
 4, before this conflict was noticed) contains the comment: *"the shapes
 below are the integration contract for the FastAPI team."*
-`src/lib/platform/config.ts` similarly documents the REST base as
+`apps/web/src/lib/platform/config.ts` similarly documents the REST base as
 *"FastAPI service, versioned per Volume 4."* If Candidate B (NestJS) is
 chosen, these comments should be updated for accuracy — they don't
 affect runtime behavior (both stacks would honor the same `/api/v1/...`
@@ -108,7 +122,7 @@ which candidate is authoritative, and:
 - If **Candidate B (NestJS)** is confirmed: update Volumes 1, 4, and 6
   to reflect the new decision (they are marked "Draft," so this is a
   legitimate, expected revision), and update
-  `src/lib/platform/endpoints.ts`/`config.ts` comments to stop
+  `apps/web/src/lib/platform/endpoints.ts`/`config.ts` comments to stop
   asserting FastAPI.
 - Either way, **do not implement backend code until this is resolved**
   — per this phase's own scope boundary, no backend implementation was
@@ -121,7 +135,7 @@ built against safely once Phase 4 starts:
 
 - **Authentication:** JWT access + refresh tokens, RBAC, hashed
   passwords, optional MFA, session management (Volume 4; matches
-  `src/lib/platform/auth.ts`'s mock session shape already).
+  `apps/web/src/lib/platform/auth.ts`'s mock session shape already).
 - **API standard:** RESTful, `/api/v1` prefix, JSON, UUID identifiers,
   pagination, filtering, OpenAPI/Swagger documentation. See
   [`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md).

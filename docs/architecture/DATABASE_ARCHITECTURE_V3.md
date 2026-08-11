@@ -99,12 +99,12 @@ retired}` · `equipment_health {excellent, good, warning, critical}` ·
 `communication_protocol {wifi, ethernet, lora, zigbee, ble, mqtt}`
 
 **Frontend note:** the currently-shipped mock data
-(`src/lib/mock-data.ts`) uses a simpler, denormalized `EquipmentStatus`
+(`apps/web/src/lib/mock-data.ts`) uses a simpler, denormalized `EquipmentStatus`
 (`operational | maintenance | offline | critical`) and a numeric
 `health: 0-100` rather than this table's `equipment_health` enum. This
 is an **expected, flagged simplification** for the mock/demo layer, not
 a schema decision — when Phase 4 wires up the real API, the frontend's
-`Equipment` type in `src/lib/services/equipment-service.ts` should be
+`Equipment` type in `apps/web/src/lib/services/equipment-service.ts` should be
 reconciled against this table's actual enum values.
 
 ---
@@ -224,7 +224,7 @@ Mirrors production exactly; must never mix with production data.
 cancelled}` · `simulation_device_status {online, offline, maintenance,
 fault}` · `event_severity {info, warning, error, critical}`
 
-**Frontend note:** the currently-shipped `src/services/simulation/*`
+**Frontend note:** the currently-shipped `apps/web/src/services/simulation/*`
 (engine.ts, scenarios.ts, sensors.ts) is a **pure client-side**
 simulator with no persistence — it does not write to any of these
 tables because no backend exists yet. When Phase 4 connects a real

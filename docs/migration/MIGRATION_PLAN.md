@@ -5,6 +5,19 @@
 **Status:** Phase 1 — Inspection & Assessment complete. **Awaiting approval to implement.**
 **Author:** Migration assessment produced by Claude (frontend architect role), Aug 2026.
 
+> **Path note (added during Phase 3.5 monorepo restructuring):** every
+> `src/...` path below reflects the repository layout **at the time this
+> assessment was written** — i.e. the source prototype's own layout, and
+> the target layout as originally planned (a single Next.js app at the
+> repo root). As of Phase 3.5, the migrated frontend lives at
+> `apps/web/src/...` instead of `src/...` — see
+> [`../../CLAUDE.md`](../../CLAUDE.md) and
+> [`../architecture/FRONTEND_ARCHITECTURE_V3.md`](../architecture/FRONTEND_ARCHITECTURE_V3.md)
+> for the current structure. This document is preserved as a historical
+> record of the Phase 1 assessment and is intentionally **not**
+> rewritten to match later restructuring — do the path translation
+> mentally (prefix `apps/web/`) when reading it today.
+
 ---
 
 ## 0. Executive Summary
