@@ -1,0 +1,12 @@
+# Enforce LF line endings for all text files, regardless of the
+# committer's OS/editor settings. Prevents a repeat of the accidental
+# LF->CRLF conversion reconciled in commit 453de77 (merge: reconcile
+# remote line-ending-only divergence).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
