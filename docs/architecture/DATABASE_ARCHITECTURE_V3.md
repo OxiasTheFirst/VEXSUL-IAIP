@@ -12,8 +12,12 @@ Business Intelligence, Simulation Engine, Documents & File Management).
 > [`../database/DATABASE_DOCUMENT_INDEX.md`](../database/DATABASE_DOCUMENT_INDEX.md)
 > for exactly which source document backs every table below.
 
-No Prisma models, SQLAlchemy models, or migrations exist yet, and none
-are created by this document. This is documentation only.
+No Prisma schema, migrations, or client exist yet, and none are
+created by this document. This is documentation only. **ORM: Prisma**
+is confirmed per the resolved [backend framework decision](BACKEND_ARCHITECTURE_V3.md)
+— this schema will be expressed as a Prisma `schema.prisma` in
+`packages/database/` when Phase 4 implementation starts, not
+SQLAlchemy models (an earlier, now-superseded candidate).
 
 ## Technology (Volume 2 §2)
 
@@ -266,4 +270,4 @@ plan (S3 as a future option) — not yet reflected in any code.
 
 - [`DATABASE_RELATIONSHIPS_V3.md`](DATABASE_RELATIONSHIPS_V3.md) — how these 7 modules connect
 - [`../database/DATABASE_DOCUMENT_INDEX.md`](../database/DATABASE_DOCUMENT_INDEX.md) — source document index
-- [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md) — ORM conflict (Prisma vs. SQLAlchemy) affecting how this schema gets implemented
+- [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md) — ORM decided: Prisma (SQLAlchemy was a superseded candidate)

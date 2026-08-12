@@ -2,10 +2,11 @@
 
 Status: **Contract definition — not yet implemented.** This is the
 integration contract the frontend (`apps/web/src/lib/platform/endpoints.ts` and
-`apps/web/src/lib/services/*`) is already written against. It is framework-
-agnostic — valid whether [Candidate A or B](BACKEND_ARCHITECTURE_V3.md)
-wins. All paths are relative to `NEXT_PUBLIC_API_BASE_URL` (default
-`/api/v1`, see `apps/web/src/lib/platform/config.ts`).
+`apps/web/src/lib/services/*`) is already written against. It was written
+framework-agnostically and needed no changes when the backend framework
+decision ([NestJS](BACKEND_ARCHITECTURE_V3.md)) was made. All paths are
+relative to `NEXT_PUBLIC_API_BASE_URL` (default `/api/v1`, see
+`apps/web/src/lib/platform/config.ts`).
 
 Every endpoint below requires authentication (a valid access token)
 unless marked **Public**. Every write endpoint requires the RBAC
@@ -214,6 +215,6 @@ the simulation runs entirely in-browser today.
 
 ## See also
 
-- [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md) — which framework implements this
+- [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md) — NestJS, the decided framework that implements this
 - [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) — the tables behind each resource
 - `apps/web/src/lib/platform/endpoints.ts` — the exact frontend-side contract this document mirrors

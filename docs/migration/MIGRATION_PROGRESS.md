@@ -4,11 +4,22 @@ Tracks the Next.js migration of VEXSUL from the Lovable/TanStack Start
 prototype (`vexsul-industrial-intelligence-cloud-platform`) into this
 repository, against the plan in [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md).
 
-Last updated: end of Phase 3.5 (monorepo restructuring). Frontend
-migration status (Phase 2): **all 18 source routes ported, building,
-and functionally wired** — now located at `apps/web/` rather than the
-repository root (see Phase 3.5 update below). Remaining work is listed
-under [Outstanding](#outstanding) below.
+Last updated: end of Phase 3.6 (backend architecture decision
+resolved). Frontend migration status (Phase 2): **all 18 source routes
+ported, building, and functionally wired** — located at `apps/web/`
+since Phase 3.5. Remaining work is listed under
+[Outstanding](#outstanding) below.
+
+## Phase 3.6 update (backend architecture decision resolved)
+
+The backend framework conflict flagged in Phase 3 (see the Phase 3
+update below) is **resolved**: NestJS is authoritative, per an explicit
+decision from the VEXSUL team. Full record:
+[`../architecture/BACKEND_ARCHITECTURE_V3.md`](../architecture/BACKEND_ARCHITECTURE_V3.md).
+This is a documentation/architecture change only — no backend
+implementation started, no application routes/features changed. See
+[`../CHANGELOG.md`](../CHANGELOG.md) "Phase 3.6" for the complete file
+list.
 
 ## Phase 3.5 update (monorepo restructuring)
 
@@ -34,7 +45,8 @@ documentation tree, `CLAUDE.md`, and `.claude/agents/*.md` — see
 session record (files created, decisions made, next task) and
 [`../architecture/BACKEND_ARCHITECTURE_V3.md`](../architecture/BACKEND_ARCHITECTURE_V3.md)
 for the one major open conflict discovered (backend framework:
-FastAPI vs. NestJS) that now blocks Phase 4. No application code
+FastAPI vs. NestJS) that blocked Phase 4 until Phase 3.6 resolved it
+(see the Phase 3.6 update above). No application code
 changed in Phase 3 — this section supplements, not replaces, the
 Phase 2 record below.
 

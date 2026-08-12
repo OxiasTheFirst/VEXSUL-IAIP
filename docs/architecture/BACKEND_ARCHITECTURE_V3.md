@@ -1,174 +1,224 @@
 # VEXSUL — Backend Architecture (V3)
 
-Status: **UNRESOLVED CONFLICT — read this before writing any backend
-code.** No backend exists yet (by design — this repository was
-frontend-only through Phase 2, and Phase 3.5 added only an empty
-architectural boundary, not implementation — see §0). This document
-exists to prepare for Phase 4, and it documents **two mutually
-exclusive candidate stacks** rather than picking one, per the "do not
-silently replace previously established architecture" rule this
-documentation phase was given.
+Status: **RESOLVED.** The backend framework conflict documented in this
+file through Phase 3.5 has been resolved by an explicit human decision:
+**NestJS is the authoritative VEXSUL backend framework.** This
+supersedes the "Candidate A vs. Candidate B" framing this document used
+previously — see §1 for the record of that decision and §7 for what the
+superseded FastAPI candidate looked like, preserved for traceability
+rather than deleted.
 
-## 0. Monorepo location (added Phase 3.5)
+No backend exists yet (by design — this repository was frontend-only
+through Phase 2, and Phase 3.5 added only an empty architectural
+boundary at `apps/api/`). This document is the blueprint Phase 4 will
+implement against. **Phase 4 implementation has still not started** —
+resolving this conflict does not itself constitute backend
+implementation.
 
-The future backend will live at **`apps/api/`** — currently an empty
-boundary (`package.json` with a placeholder script + a `README.md`
-restating this document's core warning). It will own database access
-via `packages/database/` and share request/response contracts with
-`apps/web` via `packages/api-contracts/`. See
+## 0. Monorepo location
+
+The backend lives at **`apps/api/`** — currently an empty boundary
+(`package.json` with a placeholder script + a `README.md`). It will own
+database access via `packages/database/` and share request/response
+contracts with `apps/web` via `packages/api-contracts/`. See
 [`SOFTWARE_ARCHITECTURE_V3.md` §1a](SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35).
 Boundary rule: `apps/api` must never contain UI components, and
 `apps/web`/`apps/simulation` must never access the database directly —
 only `apps/api` does.
 
-## 1. The conflict, in full
+## 1. The decision
 
-Two sources disagree on the fundamental backend framework, language,
-ORM, cache, and job queue:
+**Decision date:** this session, following an explicit human
+instruction stating *"For the VEXSUL architecture going forward,
+Candidate B is the intended authoritative backend direction."*
 
-### Candidate A — Volumes 1, 4, 6 (uploaded architecture documents)
+**Decided by:** the project owner (VEXSUL team), via direct instruction
+to this AI session — not inferred, not silently chosen by an agent.
 
-From `VEXSUL_Architecture_V3_Volume_4_Backend_Architecture_API.docx`
-("Technology Stack"):
+**What was decided:** the backend stack formerly labeled "Candidate B"
+(NestJS/TypeScript/Prisma) is authoritative. The formerly-labeled
+"Candidate A" (FastAPI/Python/SQLAlchemy), which came from the uploaded
+Architecture V3 Volumes 1, 4, and 6, is **superseded**. Those Volumes
+are marked "Draft" in their own status field, so this is a legitimate,
+expected revision of draft documents — not an override of a finalized
+spec.
 
-> FastAPI, Python, PostgreSQL, SQLAlchemy, Alembic, Redis (future), MQTT
-> Broker, WebSocket, Docker.
+## 2. Authoritative backend stack
 
-Reinforced by Volume 1 §7 (*"Framework: FastAPI"*) and Volume 6 (*"Backend:
-Docker + FastAPI"*, deployed alongside PostgreSQL, S3-compatible object
-storage, an unnamed MQTT broker, and Redis explicitly marked **future**).
+| Concern | Decision |
+|---|---|
+| Framework | **NestJS** |
+| Language | **TypeScript** |
+| Database | **PostgreSQL** |
+| ORM | **Prisma** (schema + generated client + migrations) |
+| Cache | **Redis** |
+| Background jobs | **BullMQ** |
+| Real-time | **WebSockets** |
+| IoT communication | **MQTT** |
+| MQTT broker | **EMQX** |
+| Containerization | **Docker** |
+| API style | **REST**, prefix **`/api/v1`** |
+| API documentation | **OpenAPI/Swagger** |
+| Authentication | **JWT** access/refresh tokens |
+| Authorization | **RBAC** |
+| Password storage | secure hashing (bcrypt/argon2 — exact choice left to implementation) |
+| Validation | DTO/schema validation (`class-validator`/`class-transformer`, NestJS-idiomatic) |
+| Audit logging | required for critical actions (see `audit_logs` table) |
+| Soft deletion | required where appropriate (matches `deleted_at` columns already in the Core Platform schema) |
+| Secrets/config | environment-based, never committed (see [`../development/CODING_STANDARDS.md`](../development/CODING_STANDARDS.md)) |
 
-**Candidate A backend services** (Volume 4): Authentication, Company,
-User, Asset, Equipment Passport, Device, Telemetry, Maintenance, Work
-Order, Inspection, Analytics, Notification, Simulation, Reporting,
-Document, Audit — each exposing REST endpoints under `/api/v1`.
+## 3. Module structure (`apps/api/`)
 
-**Candidate A folder structure** (Volume 4):
+One NestJS application with clear internal module boundaries — **not**
+a separate deployable app per business module:
+
 ```
-app/
-  api/
-  core/
-  models/
-  schemas/
-  services/
-  repositories/
-  mqtt/
-  websocket/
-  simulation/
-  reports/
-  utils/
-  tests/
+apps/api/
+  src/
+    modules/
+      auth/
+      users/
+      companies/
+      roles/
+      permissions/
+      sites/
+      equipment/
+      equipment-passports/
+      devices/
+      device-types/
+      telemetry/
+      maintenance/
+      work-orders/
+      inspections/
+      reports/
+      analytics/
+      notifications/
+      alerts/
+      documents/
+      simulation/
+      iot/
+      audit/
+    common/
+    config/
+    main.ts
+    app.module.ts
 ```
 
-### Candidate B — this documentation task's own brief + earlier session instructions
+This module list is the same superset already recorded in §5 below
+(originally cross-checked against every table group in
+[`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md)) — nothing
+was invented for this decision, it was already framework-agnostic. The
+exact internal structure of each module (`*.controller.ts`,
+`*.service.ts`, `*.module.ts`, `dto/`, etc.) may follow whatever NestJS
+convention the implementing team prefers, as long as module boundaries
+stay clear and match this list.
 
-The Phase 3 prompt that requested this document states as given fact:
+## 4. Database ownership
 
-> BACKEND: NestJS · DATABASE: PostgreSQL · ORM: Prisma · CACHE: Redis ·
-> BACKGROUND JOBS: BullMQ · REAL-TIME: WebSockets · IOT COMMUNICATION:
-> MQTT · MQTT BROKER: EMQX
+Per [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) and
+the Master Database Relationship spec: `packages/database/` owns the
+Prisma schema, migrations, generated client, and database utilities.
+`apps/api` is the only consumer with database access — `apps/web` and
+`apps/simulation` must never connect to PostgreSQL directly. This rule
+predates and is unaffected by this decision; seeing it stated again
+here is confirmation, not a new rule.
 
-This matches instructions given earlier in this same project session
-(before the Volume documents were supplied), which already produced a
-`README.md` describing `Next.js → NestJS → Prisma → PostgreSQL →
-Redis/BullMQ → EMQX → IoT devices`, and a suggested **Candidate B module
-list**: `auth, users, companies, roles, permissions, sites, equipment,
-devices, telemetry, maintenance, work-orders, inspections, reports,
-analytics, notifications, documents, simulation, iot, audit`.
+## 5. What was already framework-agnostic (unaffected by this decision)
 
-### Side-by-side
-
-| | Candidate A (Volumes 1/4/6) | Candidate B (Phase 3 brief) |
-|---|---|---|
-| Framework | FastAPI | NestJS |
-| Language | Python | TypeScript |
-| DB access | SQLAlchemy + Alembic (raw migrations) | Prisma (schema + generated client) |
-| Cache | Redis — **future**, not current scope | Redis — current scope |
-| Background jobs | *not mentioned* | BullMQ |
-| MQTT broker | generic "MQTT Broker" | EMQX, named specifically |
-| Real-time | WebSocket | WebSockets |
-| API docs | OpenAPI (FastAPI generates this natively) | Swagger/OpenAPI (added manually in Nest) |
-| Containerization | Docker | Docker |
-
-Functionally the two stacks converge almost everywhere except the
-framework/language/ORM/job-queue choices — the **module boundaries**,
-**REST resource shape**, **MQTT topic design**, and **database schema**
-are compatible with either, which is why
-[`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md) and
-[`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) can be
-written framework-agnostically and don't themselves need to wait on
-this decision.
-
-## 2. Why this matters for the existing frontend code
-
-`apps/web/src/lib/platform/endpoints.ts` (written during Phase 2, against Volume
-4, before this conflict was noticed) contains the comment: *"the shapes
-below are the integration contract for the FastAPI team."*
-`apps/web/src/lib/platform/config.ts` similarly documents the REST base as
-*"FastAPI service, versioned per Volume 4."* If Candidate B (NestJS) is
-chosen, these comments should be updated for accuracy — they don't
-affect runtime behavior (both stacks would honor the same `/api/v1/...`
-paths), but they currently assert a specific framework as fact where
-Candidate A was the only architecture on record at the time they were
-written.
-
-## 3. Recommendation — requires human decision
-
-**This document does not choose.** Recommended next step: the VEXSUL
-team (or whoever owns the Volume 1/4/6 documents) confirms in writing
-which candidate is authoritative, and:
-- If **Candidate A (FastAPI)** is confirmed: update this task's own
-  brief/README assumptions, and treat Volumes 1/4/6 as unchanged.
-- If **Candidate B (NestJS)** is confirmed: update Volumes 1, 4, and 6
-  to reflect the new decision (they are marked "Draft," so this is a
-  legitimate, expected revision), and update
-  `apps/web/src/lib/platform/endpoints.ts`/`config.ts` comments to stop
-  asserting FastAPI.
-- Either way, **do not implement backend code until this is resolved**
-  — per this phase's own scope boundary, no backend implementation was
-  started regardless.
-
-## 4. What both candidates agree on
-
-Regardless of which framework wins, the following is stable and can be
-built against safely once Phase 4 starts:
+These were already documented without depending on which framework
+won, and remain unchanged:
 
 - **Authentication:** JWT access + refresh tokens, RBAC, hashed
-  passwords, optional MFA, session management (Volume 4; matches
+  passwords, optional MFA, session management (matches
   `apps/web/src/lib/platform/auth.ts`'s mock session shape already).
 - **API standard:** RESTful, `/api/v1` prefix, JSON, UUID identifiers,
   pagination, filtering, OpenAPI/Swagger documentation. See
   [`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md).
-- **Module boundaries** (superset of both candidate lists): auth, users,
-  companies, roles, permissions, sites, equipment, equipment-passports,
-  devices, device-types, telemetry, maintenance-plans, maintenance-logs,
-  work-orders, inspections, inspection-reports, reports, analytics,
-  notifications, alerts, documents, attachments, simulation, iot,
-  rfid/nfc/qr identity, activity-logs, audit-logs. Cross-checked against
-  [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) — every
-  module maps to a real table group in the supplied database diagrams.
-- **Telemetry pipeline** (Volume 4): `ESP32/Simulator → MQTT →
-  Telemetry Service → Validation → PostgreSQL → WebSocket → Frontend
-  Dashboard`. See [`IOT_ARCHITECTURE_V3.md`](IOT_ARCHITECTURE_V3.md).
-- **Business rules** (Volume 4): role-based authorization on every
-  request; audit logging for critical actions; soft delete for business
-  entities; immutable maintenance history.
-- **Security** (Volume 4/6): HTTPS, CORS, rate limiting, input
-  validation, secure uploads, encryption of sensitive fields, secrets
-  management.
+- **Module boundaries:** auth, users, companies, roles, permissions,
+  sites, equipment, equipment-passports, devices, device-types,
+  telemetry, maintenance-plans, maintenance-logs, work-orders,
+  inspections, inspection-reports, reports, analytics, notifications,
+  alerts, documents, attachments, simulation, iot, rfid/nfc/qr
+  identity, activity-logs, audit-logs.
+- **Telemetry pipeline:** `ESP32/Simulator → MQTT → EMQX → NestJS
+  IoT/Telemetry module → Validation → Prisma → PostgreSQL → WebSocket →
+  Next.js dashboard`. See [`IOT_ARCHITECTURE_V3.md`](IOT_ARCHITECTURE_V3.md).
+- **Business rules:** role-based authorization on every request; audit
+  logging for critical actions; soft delete for business entities;
+  immutable maintenance history.
+- **Security:** HTTPS, CORS, rate limiting, input validation, secure
+  uploads, encryption of sensitive fields, secrets management.
 
-## 5. Scope boundary for this phase
+## 6. Redis and BullMQ usage
 
-Per explicit instruction, **no backend implementation happens in this
-phase**: no NestJS modules, no FastAPI routers, no Prisma schema, no
-SQLAlchemy models, no PostgreSQL migrations, no EMQX/MQTT client, no
-Redis infrastructure, no production APIs. This document — and
-[`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md) — are the
-blueprint Phase 4 will implement against, once §3's decision is made.
+Redis is part of the confirmed backend infrastructure (not "future," as
+the superseded FastAPI candidate had it). BullMQ should be used for
+genuinely asynchronous/background work — examples: report generation,
+notification delivery, telemetry-processing jobs where volume warrants
+it, maintenance reminders, document processing, scheduled tasks. Use
+plain synchronous NestJS service logic everywhere else — **do not
+introduce a queue for operations that don't need one.** This mirrors
+the same "don't over-engineer" principle applied throughout this
+project's documentation and monorepo scaffolding.
+
+## 7. Superseded: the FastAPI candidate (preserved for traceability)
+
+Not deleted, because "do not delete useful architectural information
+merely because it came from the FastAPI candidate" — the
+framework-agnostic parts of what Volumes 1/4/6 described (module list,
+telemetry flow concept, security requirements) are already folded into
+§5 above. What's specifically superseded is:
+
+- **Framework/language/ORM:** FastAPI + Python + SQLAlchemy + Alembic
+  → replaced by NestJS + TypeScript + Prisma.
+- **Folder structure:** Volume 4's Python-idiomatic
+  `app/{api,core,models,schemas,services,repositories,mqtt,websocket,simulation,reports,utils,tests}/`
+  → replaced by §3's NestJS-idiomatic `apps/api/src/modules/*` above.
+- **Redis scope:** Volume 4/6 marked Redis "(future)" → now confirmed
+  current scope per §2.
+- **MQTT broker naming:** Volumes 1/4/6 said generic "MQTT Broker" →
+  now confirmed as EMQX specifically per §2 (not itself a contradiction
+  — EMQX is a valid, common choice — just now made explicit).
+
+Original source citations, kept for anyone auditing this decision
+later: Volume 1 §7 *"Framework: FastAPI"*; Volume 4 "Technology Stack"
+*"FastAPI, Python, PostgreSQL, SQLAlchemy, Alembic, Redis (future), MQTT
+Broker, WebSocket, Docker"*; Volume 6 "Target Infrastructure" *"Backend:
+Docker + FastAPI."*
+
+**Recommended follow-up (not done automatically here):** if whoever
+maintains the original Architecture V3 Volume `.docx` files wants them
+to stay in sync with this decision, Volumes 1, 4, and 6 should be
+updated to reflect NestJS/Prisma — they're marked "Draft," so this is
+expected. This repository's `docs/` tree is now internally consistent
+regardless of whether that happens.
+
+## 8. Code comments updated to match
+
+`apps/web/src/lib/platform/endpoints.ts` and `config.ts` previously
+described the REST contract as being "for the FastAPI team" / "FastAPI
+service, versioned per Volume 4." Both were updated in this same change
+to reference NestJS instead — see
+[`FRONTEND_ARCHITECTURE_V3.md`](FRONTEND_ARCHITECTURE_V3.md) for
+confirmation this was a comment-only change with no behavioral impact
+(both frameworks would honor the same `/api/v1/...` paths).
+
+## 9. Scope boundary — still applies
+
+Resolving this conflict is a documentation/architecture decision, not
+an implementation. Per explicit instruction, **no backend implementation
+happens in this change**: no NestJS modules, no Prisma schema, no
+database migrations, no EMQX/MQTT client, no Redis infrastructure, no
+production APIs, no BullMQ workers, no authentication implementation —
+unless any of those already existed and only needed documentation
+alignment (none did). This document and
+[`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md) are the blueprint
+Phase 4 will implement against.
 
 ## See also
 
-- [`SOFTWARE_ARCHITECTURE_V3.md` §8](SOFTWARE_ARCHITECTURE_V3.md#8-open-conflict-backend-framework) — the same conflict, summarized
+- [`SOFTWARE_ARCHITECTURE_V3.md` §8](SOFTWARE_ARCHITECTURE_V3.md#8-backend-framework-decision-nestjs) — the same decision, summarized
 - [`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md)
 - [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md)
 - [`IOT_ARCHITECTURE_V3.md`](IOT_ARCHITECTURE_V3.md)
+- [`../../CHANGELOG.md`](../../CHANGELOG.md) — the session record of this decision

@@ -1,8 +1,9 @@
 # `packages/database` — Database Layer (boundary only, not implemented)
 
-Will eventually own: the ORM schema (Prisma or SQLAlchemy — depends on
-the [backend framework decision](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md)),
-migrations, the database client, and database-adjacent utilities.
+Will eventually own: the **Prisma** schema (`schema.prisma`),
+migrations, generated client, and database-adjacent utilities. ORM
+choice is resolved — see
+[`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md).
 **Nothing has been implemented here yet** — no schema, no migrations,
 no client.
 
@@ -30,8 +31,12 @@ no client.
 
 ## Why nothing is implemented yet
 
-Per the restructuring brief and
-[`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md):
-the ORM choice (Prisma vs. SQLAlchemy) is tied to the unresolved backend
-framework decision. Creating a Prisma schema here would silently
-prejudge that decision. Wait for it to be resolved.
+The ORM/framework decision is resolved (Prisma, per
+[`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md)) —
+that's no longer what's blocking this package. What's still needed
+before a real `schema.prisma` should be written here is explicit
+authorization to begin Phase 4 implementation — see
+[`../../docs/DEVELOPMENT_STATE.md`](../../docs/DEVELOPMENT_STATE.md)
+"Current phase." Creating the schema prematurely, before that
+authorization, would be getting ahead of the actual development
+sequence even though the architectural question is settled.

@@ -16,7 +16,7 @@ otherwise (i.e. "`src/lib/services/*`" below means
 [`SOFTWARE_ARCHITECTURE_V3.md` §1a](SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35)
 for the full monorepo layout. Boundary rule: `apps/web` must never
 access PostgreSQL or any database directly, and must never contain
-backend (NestJS/FastAPI) logic — it talks to `apps/api` over HTTP only,
+backend (NestJS) logic — it talks to `apps/api` over HTTP only,
 once that exists.
 
 ## 1. Stack (as built)
@@ -35,7 +35,7 @@ once that exists.
 | Charts | Recharts | v2.15.4 (pinned — v3 has breaking type changes against the shadcn chart primitives), used on dashboard/analytics/reports |
 
 The version delta (Next 15 → 16) is flagged in
-[`SOFTWARE_ARCHITECTURE_V3.md` §8](SOFTWARE_ARCHITECTURE_V3.md#8-open-conflict-backend-framework)
+[`SOFTWARE_ARCHITECTURE_V3.md` §8](SOFTWARE_ARCHITECTURE_V3.md#8-backend-framework-decision-nestjs)
 and is a pragmatic Phase 2 decision, not a silent architecture change.
 
 ## 2. Directory structure (actual)

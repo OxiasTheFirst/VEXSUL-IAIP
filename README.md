@@ -39,13 +39,14 @@ simulation, and database work start. See
 for the full rationale and [`CHANGELOG.md`](CHANGELOG.md) for exactly
 what moved and when.
 
-## One thing you need to know before touching the backend
+## Backend stack (resolved)
 
-The backend framework (FastAPI vs. NestJS) is **not decided** — two
-sources in this project disagree. Full detail:
-[`docs/architecture/BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md).
-Don't write backend code against either assumption until this is
-resolved by a human.
+The backend framework is **NestJS** — TypeScript, Prisma, Redis,
+BullMQ, EMQX. This was an open conflict through Phase 3.5 (an earlier
+candidate, FastAPI/Python, is now superseded); it's resolved. Full
+detail: [`docs/architecture/BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md).
+The decision is resolved — the backend itself is **not implemented**
+yet; `apps/api` remains an empty boundary until Phase 4 is authorized.
 
 ## Getting started
 

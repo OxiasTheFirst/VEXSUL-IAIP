@@ -1,16 +1,18 @@
 /**
  * VEXSUL platform runtime configuration.
  * Architecture V3 · Volume 4 (Backend) + Volume 6 (DevOps).
+ * Backend framework decision: NestJS — see
+ * docs/architecture/BACKEND_ARCHITECTURE_V3.md.
  *
  * All backend endpoints are resolved here so the frontend can be pointed at a
- * real FastAPI deployment, a staging environment, or the local simulation
+ * real NestJS deployment, a staging environment, or the local simulation
  * runtime without touching feature code.
  */
 
 export type DataSourceMode = "simulation" | "live";
 
 export const platformConfig = {
-  /** REST base — FastAPI service, versioned per Volume 4 (`/api/v1`). */
+  /** REST base — NestJS API (`apps/api`), versioned per Volume 4 (`/api/v1`). */
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
   /** WebSocket channel used for telemetry fan-out to the dashboard. */
   websocketUrl: process.env.NEXT_PUBLIC_WS_URL ?? "",

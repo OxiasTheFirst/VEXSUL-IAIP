@@ -16,7 +16,7 @@ the software-mirror side of the same architecture.
 1. [`../../CLAUDE.md`](../../CLAUDE.md)
 2. [`../../docs/architecture/IOT_ARCHITECTURE_V3.md`](../../docs/architecture/IOT_ARCHITECTURE_V3.md)
 3. [`../../docs/architecture/DATABASE_ARCHITECTURE_V3.md`](../../docs/architecture/DATABASE_ARCHITECTURE_V3.md) §2 (Industrial Assets — `devices`, `telemetry`, `sensor_readings`)
-4. [`../../docs/architecture/BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md) — which framework owns the MQTT/IoT module is part of the unresolved conflict
+4. [`../../docs/architecture/BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md) — NestJS (`apps/api`) owns the MQTT/IoT module
 
 ## Can modify
 
@@ -50,9 +50,11 @@ the software-mirror side of the same architecture.
    where applicable — user exists → identity active → equipment active
    → maintenance status → authorization, in that order.
 5. This is currently **entirely unimplemented** — no MQTT client, no
-   EMQX connection, no real device exists in this repository. Do not
-   start implementing without confirming the backend framework decision
-   is resolved (this module lives inside whichever backend wins).
+   EMQX connection, no real device exists in this repository. The
+   backend framework decision is resolved (NestJS — this module lives
+   inside `apps/api`), but that doesn't mean implementation is
+   authorized to start; confirm the current phase in
+   [`DEVELOPMENT_STATE.md`](../../docs/DEVELOPMENT_STATE.md) first.
 
 ## Workflow
 

@@ -8,9 +8,10 @@ documents remain the detailed source of truth; see
 [`docs/database/DATABASE_DOCUMENT_INDEX.md`](../database/DATABASE_DOCUMENT_INDEX.md)
 for where each source document lives.
 
-> ⚠️ **This document contains one unresolved architectural conflict.**
-> See [§8 Backend Framework Conflict](#8-open-conflict-backend-framework)
-> before doing any backend work. Do not silently pick a side.
+> ℹ️ **The backend framework decision (§8) is resolved: NestJS.** This
+> document previously flagged it as an unresolved conflict through
+> Phase 3.5; it no longer is. See
+> [§8 Backend Framework Decision: NestJS](#8-backend-framework-decision-nestjs).
 
 ## 1. Vision
 
@@ -152,50 +153,41 @@ Volume 1 exactly, once reviewed.
 None of this is implemented yet — these are backend/infra targets for
 Phase 4+.
 
-## 8. OPEN CONFLICT: backend framework
+## 8. Backend framework decision: NestJS
 
-**This is the most important thing in this document.** Two different,
-mutually exclusive backend stacks currently exist in this project's own
-instructions, and this document does not resolve which one is correct.
+**Previously an open conflict, now resolved.** Through Phase 3.5, two
+different, mutually exclusive backend stacks existed in this project's
+own instructions. The VEXSUL team has since made an explicit decision:
 
 | Source | Backend framework | Language | DB access | Cache | Jobs | MQTT broker |
 |---|---|---|---|---|---|---|
-| **Architecture V3 · Volumes 1, 4, 6** (uploaded `.docx`, the pre-existing "source of truth" documents) | **FastAPI** | Python | SQLAlchemy + Alembic | Redis — explicitly marked **"(future)"**, not current | *not mentioned anywhere in Volumes 1/4/6* | generic "MQTT Broker" (EMQX not named) |
-| **Phase 3 prompt instructions** (this documentation task) + earlier session instructions used while building the frontend | **NestJS** | TypeScript | **Prisma** | **Redis** (current, not future) | **BullMQ** | **EMQX** (named specifically) |
+| Architecture V3 · Volumes 1, 4, 6 (uploaded `.docx`) — **superseded** | ~~FastAPI~~ | ~~Python~~ | ~~SQLAlchemy + Alembic~~ | ~~Redis (future)~~ | ~~not mentioned~~ | generic "MQTT Broker" |
+| **Decided, authoritative** | **NestJS** | **TypeScript** | **Prisma** | **Redis** (current scope) | **BullMQ** | **EMQX** |
 
-Evidence this is a real, pre-existing conflict and not something
-introduced by this documentation pass:
+The Volumes 1/4/6 FastAPI direction is superseded, not deleted — see
+[`BACKEND_ARCHITECTURE_V3.md` §7](BACKEND_ARCHITECTURE_V3.md#7-superseded-the-fastapi-candidate-preserved-for-traceability)
+for the full historical record, preserved for traceability. Those
+Volumes are marked "Draft," so revising them is expected, not an
+override of a finalized spec.
 
-- Volume 1 §7 "Backend Architecture": *"Framework: FastAPI"*, with core
-  services (Auth, User, Company, Asset, Device, Maintenance, Work Order,
-  Analytics, Notification, Simulation, Telemetry, Reporting) exposing
-  REST APIs.
-- Volume 4 "Technology Stack": *"FastAPI, Python, PostgreSQL,
-  SQLAlchemy, Alembic, Redis (future), MQTT Broker, WebSocket, Docker."*
-- Volume 6 "Target Infrastructure": *"Backend: Docker + FastAPI."*
-- The frontend code already written against this contract carries the
-  same assumption: `apps/web/src/lib/platform/endpoints.ts`'s header comment
-  reads *"Handlers are not implemented yet; the shapes below are the
-  integration contract for the FastAPI team,"* and
-  `apps/web/src/lib/platform/config.ts` describes the REST base as *"FastAPI
-  service, versioned per Volume 4."* These comments were written during
-  the frontend migration, before this documentation phase, directly
-  against the uploaded Volume 4 spec.
-- Conversely, this documentation task's own brief states as fact *"The
-  project currently intends to use: BACKEND: NestJS… ORM: Prisma…
-  CACHE: Redis… BACKGROUND JOBS: BullMQ… MQTT BROKER: EMQX,"* and the
-  project's `README.md` (written earlier in this same session, before
-  the Volume documents were supplied) already describes a
-  `Next.js → NestJS → Prisma → PostgreSQL → Redis/BullMQ → EMQX → IoT`
-  pipeline.
+**How the decision was made:** an explicit instruction from the VEXSUL
+team stated *"For the VEXSUL architecture going forward, Candidate B
+[NestJS] is the intended authoritative backend direction."* This is a
+human decision relayed to and recorded by this AI session — not an
+agent's own inference.
 
-**Resolution:** none applied. Per this task's own instruction — *"Do not
-silently replace previously established architecture… flag it for
-review"* — [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md)
-documents **both** candidate stacks side by side rather than picking
-one, and no backend code will be written against either until a human
-makes this call. **This requires an explicit decision from the VEXSUL
-team before Phase 4 (backend implementation) begins.**
+**What's unaffected by this decision:** the module boundaries, REST
+resource shape, telemetry pipeline concept, and database schema were
+already documented in a framework-agnostic way (see
+[`BACKEND_ARCHITECTURE_V3.md` §5](BACKEND_ARCHITECTURE_V3.md#5-what-was-already-framework-agnostic-unaffected-by-this-decision)),
+so [`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md) and
+[`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) required
+only small wording fixes (ORM name), not structural rewrites.
+
+**Resolving this conflict is not backend implementation.** Per
+instruction, no NestJS modules, Prisma schema, migrations, or
+production code were written as part of this decision — see
+[`BACKEND_ARCHITECTURE_V3.md` §9](BACKEND_ARCHITECTURE_V3.md#9-scope-boundary--still-applies).
 
 A secondary, minor version note: Volume 3 specifies **Next.js 15**; the
 actually-shipped `VEXSUL-IAIP` frontend runs **Next.js 16.3.0** (see

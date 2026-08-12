@@ -35,8 +35,9 @@ eventually wrap real HTTP calls).
   — this is the shared contract layer both frontend and backend agree on
 - `apps/web/src/services/simulation/**` without consulting the simulation agent
 - Any backend code (none exists yet; if you find yourself about to
-  create a NestJS/FastAPI file, stop — that's out of scope until the
-  conflict in [`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md) is resolved)
+  create a NestJS file under `apps/api/`, stop — that's the backend
+  agent's domain, not this one, per
+  [`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md))
 - Architecture documents (propose changes, don't silently edit)
 
 ## Workflow

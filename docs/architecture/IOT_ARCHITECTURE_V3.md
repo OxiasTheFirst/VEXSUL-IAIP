@@ -5,7 +5,9 @@ from `VEXSUL_Architecture_V3_Volume_5_Simulation_IoT_Architecture.docx`
 (IoT portions; see [`SIMULATION_ARCHITECTURE_V3.md`](SIMULATION_ARCHITECTURE_V3.md)
 for the simulation portions of the same source document). No hardware,
 MQTT client, or EMQX integration exists in this repository — by design,
-per this phase's scope boundary.
+per this phase's scope boundary. The backend that will own this module
+(`apps/api`) is confirmed to be NestJS — see
+[`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md).
 
 ## Intended data flow (Volume 5)
 
@@ -19,14 +21,13 @@ MQTT
 EMQX
   │
   v
-NestJS IoT/MQTT module      ← see BACKEND_ARCHITECTURE_V3.md conflict:
-  │                            this step is FastAPI's MQTT module under
-  │                            Candidate A
+NestJS IoT/MQTT module      ← apps/api, per the resolved backend
+  │                            framework decision (see BACKEND_ARCHITECTURE_V3.md)
   v
 Telemetry service
   │
   v
-PostgreSQL
+PostgreSQL (via Prisma)
   │
   v
 WebSocket
@@ -35,11 +36,11 @@ WebSocket
 Next.js dashboard            ← this repository, already built
 ```
 
-The broker is named as **EMQX** in this phase's instructions; Volume 5
-itself only says *"MQTT Broker"* generically, without naming a specific
-product. Not a contradiction — EMQX is a valid, common choice of MQTT
-broker — but flagged here as the more specific of two consistent
-statements, for completeness.
+The broker is named as **EMQX** in this phase's instructions and is now
+confirmed as part of the authoritative backend stack (see
+[`BACKEND_ARCHITECTURE_V3.md` §2](BACKEND_ARCHITECTURE_V3.md#2-authoritative-backend-stack));
+Volume 5 itself only said *"MQTT Broker"* generically, without naming a
+specific product — not a contradiction, just less specific.
 
 ## Hardware components (Volume 5)
 
@@ -114,4 +115,4 @@ central design constraint of the whole simulation-first approach — see
 
 - [`SIMULATION_ARCHITECTURE_V3.md`](SIMULATION_ARCHITECTURE_V3.md)
 - [`DATABASE_ARCHITECTURE_V3.md` §2](DATABASE_ARCHITECTURE_V3.md#2-industrial-assets)
-- [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md) — which framework owns the MQTT/IoT module
+- [`BACKEND_ARCHITECTURE_V3.md`](BACKEND_ARCHITECTURE_V3.md) — NestJS (`apps/api`) owns the MQTT/IoT module

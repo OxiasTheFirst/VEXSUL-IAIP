@@ -13,14 +13,15 @@ Phase 3.5, this is a **monorepo** — see
 for the `apps/*`/`packages/*` layout before assuming any path below is
 still at the repository root.
 
-## ⚠️ One open conflict affects most of this documentation
+## ℹ️ Backend framework: resolved (NestJS)
 
-The backend framework (FastAPI vs. NestJS) is not decided. It's
-documented in full in
+The backend framework was an open conflict (FastAPI vs. NestJS)
+through Phase 3.5. It's now resolved — **NestJS** is authoritative. See
 [`architecture/BACKEND_ARCHITECTURE_V3.md`](architecture/BACKEND_ARCHITECTURE_V3.md)
-and referenced from [`../CLAUDE.md`](../CLAUDE.md) and
+for the full decision record, referenced from [`../CLAUDE.md`](../CLAUDE.md) and
 [`architecture/SOFTWARE_ARCHITECTURE_V3.md`](architecture/SOFTWARE_ARCHITECTURE_V3.md).
-**Read that before starting any backend work.**
+**The decision is resolved; implementation has not started** — read
+that document before starting any backend work regardless.
 
 ## Map — what to read for what kind of work
 

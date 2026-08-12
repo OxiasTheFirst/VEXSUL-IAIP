@@ -78,10 +78,10 @@ integration.
 
 ### Explicitly out of scope for the current phase
 
-Real backend (NestJS/FastAPI — see
-[`BACKEND_ARCHITECTURE_V3.md`](../architecture/BACKEND_ARCHITECTURE_V3.md)
-conflict), PostgreSQL, Prisma/SQLAlchemy, Redis, BullMQ, MQTT/EMQX,
-hardware integration, production infrastructure.
+Real backend (NestJS — decided, see
+[`BACKEND_ARCHITECTURE_V3.md`](../architecture/BACKEND_ARCHITECTURE_V3.md)),
+PostgreSQL, Prisma, Redis, BullMQ, MQTT/EMQX, hardware integration,
+production infrastructure.
 
 ## Industrial equipment management
 

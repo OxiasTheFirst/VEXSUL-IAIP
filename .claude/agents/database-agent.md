@@ -6,10 +6,10 @@
 
 ## Responsibility
 
-Schema design and implementation once backend work starts: ORM models
-(Prisma or SQLAlchemy, depending on the resolved framework — see
-[`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md)),
-PostgreSQL, migrations, indexes, relationships, constraints.
+Schema design and implementation once backend work starts: **Prisma**
+schema (`schema.prisma`), migrations, generated client, PostgreSQL
+indexes/relationships/constraints. ORM choice is resolved — see
+[`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md).
 
 ## Must read before working
 
@@ -20,9 +20,8 @@ PostgreSQL, migrations, indexes, relationships, constraints.
 
 ## Can modify (once schema work starts)
 
-- ORM schema files (Prisma schema / SQLAlchemy models — path TBD by
-  framework decision)
-- Migration files
+- `packages/database/schema.prisma`, migration files, generated client
+  config
 - `docs/architecture/DATABASE_ARCHITECTURE_V3.md` /
   `DATABASE_RELATIONSHIPS_V3.md` — but only to *document* an approved
   schema change, never to silently redesign

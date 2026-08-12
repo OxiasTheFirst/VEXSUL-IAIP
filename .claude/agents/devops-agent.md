@@ -36,34 +36,33 @@ Nothing is deployed yet. This repository (`VEXSUL-IAIP`) builds cleanly
 that's the extent of "infrastructure" that exists today. No Dockerfile,
 no CI pipeline, no hosting configured.
 
-## Target infrastructure (Volume 6, both candidates agree here)
+## Target infrastructure (Volume 6, reconciled with the resolved backend decision)
 
 - **Frontend:** Vercel (this repo, `VEXSUL-IAIP`)
-- **Backend:** Docker container — FastAPI or NestJS depending on the
-  resolved [framework decision](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md)
+- **Backend:** Docker container — **NestJS**, per the resolved
+  [backend framework decision](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md)
 - **Database:** managed PostgreSQL
 - **Object storage:** Supabase Storage initially, S3-compatible as a
   future scale-out option
-- **MQTT broker:** EMQX (or an unnamed equivalent per Volume 5/6's more
-  generic phrasing — see [`IOT_ARCHITECTURE_V3.md`](../../docs/architecture/IOT_ARCHITECTURE_V3.md))
-- **Cache:** Redis — marked "future" in Volumes 1/4/6, "current" in the
-  NestJS candidate stack; scope accordingly once the framework decision
-  lands
+- **MQTT broker:** **EMQX**, confirmed per the same decision
+- **Cache:** **Redis** — confirmed current scope (Volumes 1/4/6 had
+  marked it "future" under the now-superseded FastAPI candidate)
+- **Background jobs:** **BullMQ**, for genuinely async work only
 - HTTPS everywhere, reverse proxy, monitoring/logging stack
 
 ## Workflow
 
 1. Read the docs above.
-2. Frontend deployment (Vercel) can proceed independently of the
-   backend framework decision — it's a pure Next.js app with no backend
-   dependency today (everything is mocked).
+2. Frontend deployment (Vercel) can proceed independently of backend
+   implementation — it's a pure Next.js app with no backend dependency
+   today (everything is mocked).
 3. Do not stand up backend infrastructure (Docker Compose services for
-   a backend, PostgreSQL, Redis, MQTT broker) until the framework
-   decision in
-   [`BACKEND_ARCHITECTURE_V3.md`](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md)
-   is resolved — provisioning infrastructure for an undecided framework
-   wastes work and risks encoding the conflict into infra config before
-   anyone signed off on it.
+   the NestJS API, PostgreSQL, Redis, EMQX) until Phase 4 implementation
+   is actually authorized to begin — the framework decision itself is
+   resolved, but that's not the same as authorization to provision
+   infrastructure for a backend that doesn't exist yet. Check
+   [`DEVELOPMENT_STATE.md`](../../docs/DEVELOPMENT_STATE.md)'s "Current
+   phase" if unsure.
 4. Update [`MIGRATION_PROGRESS.md`](../../docs/migration/MIGRATION_PROGRESS.md)
    and [`DEVELOPMENT_STATE.md`](../../docs/DEVELOPMENT_STATE.md) as
    infrastructure work lands.

@@ -2,7 +2,8 @@
  * REST endpoint registry — Architecture V3 · Volume 4.
  * Single source of truth for every backend route the frontend will consume.
  * Handlers are not implemented yet; the shapes below are the integration
- * contract for the FastAPI team.
+ * contract for the NestJS backend team (apps/api) — see
+ * docs/architecture/BACKEND_ARCHITECTURE_V3.md for the framework decision.
  */
 
 export const endpoints = {

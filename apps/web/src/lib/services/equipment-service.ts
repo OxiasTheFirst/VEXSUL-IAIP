@@ -2,7 +2,7 @@
  * Equipment service — clean boundary between the UI and its data source.
  *
  * Today every method resolves from `mock-data.ts` behind a fake network
- * delay. When the FastAPI backend described in `lib/platform/endpoints.ts`
+ * delay. When the NestJS backend described in `lib/platform/endpoints.ts`
  * is deployed, only the function bodies below change (to `api.get(...)`
  * calls) — no consuming component needs to change.
  */

@@ -9,7 +9,7 @@ so the boundary is obvious once Phase 4 needs it.
 |---|---|
 | [`docker/`](docker/) | `Dockerfile`s for `apps/api` (and `apps/simulation` if it needs one), `docker-compose.yml` for local full-stack dev |
 | [`mqtt/`](mqtt/) | EMQX (or equivalent) broker configuration, topic ACLs |
-| [`redis/`](redis/) | Redis configuration, once the [backend framework decision](../docs/architecture/BACKEND_ARCHITECTURE_V3.md) confirms whether it's in current or future scope |
+| [`redis/`](redis/) | Redis configuration — confirmed current scope per the [resolved backend framework decision](../docs/architecture/BACKEND_ARCHITECTURE_V3.md) |
 | [`deployment/`](deployment/) | CI/CD workflows, environment-specific deployment config |
 
 See [`../docs/architecture/SOFTWARE_ARCHITECTURE_V3.md` §9](../docs/architecture/SOFTWARE_ARCHITECTURE_V3.md#9-deployment-layers-volume-6-summarized)

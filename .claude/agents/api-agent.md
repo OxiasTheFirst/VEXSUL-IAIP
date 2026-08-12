@@ -45,9 +45,10 @@ in sync in both directions.
 3. Preserve the permission-per-endpoint convention (matches
    `apps/web/src/lib/platform/rbac.ts`'s `Permission` union) — every new
    write endpoint needs a documented permission.
-4. Do not implement the actual API before the backend framework
-   decision is resolved (see [`backend-agent.md`](backend-agent.md)) —
-   this agent's job before then is keeping the *contract document*
+4. Do not implement the actual API before Phase 4 is authorized to
+   begin (see [`backend-agent.md`](backend-agent.md)) — the backend
+   framework decision is resolved (NestJS), but this agent's job until
+   implementation is authorized is keeping the *contract document*
    accurate, not writing server code.
 
 Follow [`CLAUDE.md`](../../CLAUDE.md) in all cases.

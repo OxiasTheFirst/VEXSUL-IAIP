@@ -47,15 +47,15 @@ backend/simulation/database work starts. npm workspaces (`apps/*`,
 ```
 apps/
   web/            The Next.js frontend — fully built, see FRONTEND_ARCHITECTURE_V3.md
-  api/            Backend boundary only — NOT implemented, blocked on the
-                  framework decision (see BACKEND_ARCHITECTURE_V3.md)
+  api/            NestJS backend boundary only — NOT implemented yet;
+                  framework decision is resolved (see BACKEND_ARCHITECTURE_V3.md)
   simulation/     Future standalone MQTT-publishing simulator — boundary
                   only. The CURRENT, working simulator is inside
                   apps/web/src/services/simulation/ — see apps/simulation/README.md
 packages/
   shared/         Genuinely shared TS types (EquipmentStatus, UserRole, etc.)
   api-contracts/  Draft frontend<->backend DTOs, mirrors API_SPECIFICATION_V3.md
-  database/       Future ORM schema/migrations — empty, blocked on framework decision
+  database/       Future Prisma schema/migrations — empty, not yet implemented
   config/         Empty — no genuinely shared config need yet (only one app)
   ui/             Empty — no genuinely shared UI need yet (only one app has UI)
 infrastructure/
@@ -101,21 +101,26 @@ Full detail: [`docs/architecture/SOFTWARE_ARCHITECTURE_V3.md` §1a](docs/archite
 
 Do not duplicate the full stack listing here — it drifts out of sync.
 See:
-- [`docs/architecture/SOFTWARE_ARCHITECTURE_V3.md`](docs/architecture/SOFTWARE_ARCHITECTURE_V3.md) — the full picture, including the one open conflict
+- [`docs/architecture/SOFTWARE_ARCHITECTURE_V3.md`](docs/architecture/SOFTWARE_ARCHITECTURE_V3.md) — the full picture
 - [`docs/architecture/FRONTEND_ARCHITECTURE_V3.md`](docs/architecture/FRONTEND_ARCHITECTURE_V3.md) — what's actually shipped
 
 **One thing worth stating here because it's load-bearing:** the backend
-framework (FastAPI vs. NestJS) is **not yet decided** — see
-[`docs/architecture/BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md).
-Do not write backend code against either assumption until this is
-resolved by a human decision-maker.
+framework decision is **resolved — NestJS** (TypeScript, Prisma,
+Redis, BullMQ, EMQX). This was an unresolved conflict through Phase
+3.5; it no longer is. See
+[`docs/architecture/BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md)
+for the full decision record. **This does not mean the backend is
+implemented** — `apps/api` is still an empty boundary; the decision
+only removes the ambiguity about which framework it will be built with
+once Phase 4 starts. Do not reintroduce FastAPI as a live option
+without an equally explicit human decision to reverse this one.
 
 ## Documentation rule — read before you touch code
 
 | Doing this kind of work | Read this first |
 |---|---|
 | Frontend (components, pages, hooks) | [`docs/architecture/FRONTEND_ARCHITECTURE_V3.md`](docs/architecture/FRONTEND_ARCHITECTURE_V3.md) |
-| Backend (once unblocked) | [`docs/architecture/BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md) |
+| Backend | [`docs/architecture/BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md) |
 | Database / schema | [`docs/architecture/DATABASE_ARCHITECTURE_V3.md`](docs/architecture/DATABASE_ARCHITECTURE_V3.md), [`docs/architecture/DATABASE_RELATIONSHIPS_V3.md`](docs/architecture/DATABASE_RELATIONSHIPS_V3.md) |
 | API / endpoints | [`docs/architecture/API_SPECIFICATION_V3.md`](docs/architecture/API_SPECIFICATION_V3.md) |
 | IoT / hardware | [`docs/architecture/IOT_ARCHITECTURE_V3.md`](docs/architecture/IOT_ARCHITECTURE_V3.md) |
@@ -129,9 +134,10 @@ See [`docs/README.md`](docs/README.md) for the full documentation map.
 
 **Never silently contradict architecture documentation, and never
 silently resolve a conflict between two architecture documents by
-picking one.** If implementation requires an architectural change, or
-you discover two documents disagree (as already happened once — see the
-backend framework conflict):
+picking one yourself.** If implementation requires an architectural
+change, or you discover two documents disagree (as already happened
+once with the backend framework — see "Conflict rule" below for how it
+was eventually resolved):
 
 1. Identify the conflict precisely — cite both sources.
 2. Explain the reason a change might be needed.
@@ -145,8 +151,12 @@ Do not make major architectural changes silently. This rule exists
 because it was violated once already, unintentionally, before anyone
 was tracking it explicitly — the backend framework was assumed to be
 NestJS in one part of this project's history and FastAPI in another,
-and nobody had reconciled them until this documentation pass. Don't let
-that happen again with any other decision.
+and nobody had reconciled them until the Phase 3 documentation pass
+caught it. That specific conflict is now resolved (NestJS, confirmed by
+an explicit human decision — see
+[`docs/architecture/BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md)),
+but the rule stays: don't let an unreconciled conflict like that happen
+again with any other decision.
 
 ## Agent system
 
@@ -175,7 +185,7 @@ quietly).
 ## Monorepo boundary rules (hard rules)
 
 - `apps/web` must **never** directly access PostgreSQL or any database.
-- `apps/web` must **never** contain NestJS/FastAPI backend logic.
+- `apps/web` must **never** contain NestJS backend logic.
 - `apps/api` (once built) must **never** contain UI components.
 - `apps/simulation` must **never** contain dashboard UI, and must never
   manipulate the production database directly — it publishes via MQTT
@@ -188,14 +198,16 @@ quietly).
 
 ## Scope boundaries (current phase)
 
-As of this writing, **no backend implementation exists and none should
-be started** until the framework conflict in
-[`BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md)
-is resolved: no NestJS modules, no FastAPI routers, no Prisma schema, no
-SQLAlchemy models, no PostgreSQL migrations, no EMQX/MQTT client, no
-Redis infrastructure, no production APIs. This repository is
+As of this writing, **no backend implementation exists and Phase 4 has
+not started.** The backend framework decision is resolved (NestJS —
+see [`BACKEND_ARCHITECTURE_V3.md`](docs/architecture/BACKEND_ARCHITECTURE_V3.md)),
+but resolving that decision is not the same as implementing it: no
+NestJS modules, no Prisma schema, no PostgreSQL migrations, no
+EMQX/MQTT client, no Redis infrastructure, no BullMQ workers, no
+production APIs, no authentication implementation — unless explicitly
+instructed otherwise. This repository's `apps/web` remains
 frontend-only, backed entirely by `apps/web/src/lib/mock-data.ts` and
-`apps/web/src/lib/services/*`.
+`apps/web/src/lib/services/*`, until Phase 4 begins.
 
 ## End-of-session handoff (mandatory)
 

@@ -9,171 +9,140 @@ before trusting it blindly, per the Continuation Rule below.
 
 ## Current phase
 
-**Phase 3.5: Monorepo Architecture Restructuring** — in progress
-(structure + validation complete, uncommitted at time of writing — see
-"Validation status" below for exactly what's confirmed working).
+**Phase 3.6: Backend Architecture Decision Resolved** — complete. The
+backend framework conflict (FastAPI vs. NestJS), open since Phase 3
+and still unresolved through Phase 3.5, is now resolved: **NestJS is
+authoritative**, per an explicit decision from the VEXSUL team. This is
+a documentation/architecture change — **no backend implementation has
+started.** Phase 4 (actual implementation) is not yet authorized.
 
 ## Current status
 
-`VEXSUL-IAIP` is now an **npm-workspaces monorepo**
-(`apps/*`, `packages/*`, `infrastructure/`). The frontend
-(`apps/web`) is fully migrated, builds cleanly, and runs identically to
-its pre-restructuring behavior — verified, not assumed (see
-"Validation status"). No backend, database, or simulation service is
-implemented; `apps/api`, `apps/simulation`, `packages/database`,
-`packages/config`, and `packages/ui` are intentionally empty
-architectural boundaries.
+`VEXSUL-IAIP` is an npm-workspaces monorepo (`apps/*`, `packages/*`,
+`infrastructure/*`, established Phase 3.5). The frontend (`apps/web`)
+is fully migrated and functional against mock data. The backend
+(`apps/api`) is an empty architectural boundary with its framework now
+decided (NestJS) but zero lines of implementation. Documentation across
+the entire `docs/` tree, `CLAUDE.md`, and `.claude/agents/*.md` is
+internally consistent — no file still presents FastAPI/NestJS as an
+open question.
 
 ## Completed work (cumulative, all phases)
 
 - **Phase 1:** Migration assessment,
   [`migration/MIGRATION_PLAN.md`](migration/MIGRATION_PLAN.md).
-- **Phase 2:** All 18 source routes migrated to Next.js 16 App Router,
-  service-layer boundary, every interactive element wired to real
-  (mock-backed) behavior. See
-  [`migration/MIGRATION_PROGRESS.md`](migration/MIGRATION_PROGRESS.md).
-- **Phase 3:** Full `docs/` architecture/product/development tree,
-  `CLAUDE.md`, 10 `.claude/agents/*.md` files, built from the 6
-  uploaded Architecture V3 Volumes + Master Database Relationship spec
-  + 7 database diagrams. Discovered and documented (not resolved) the
-  backend framework conflict (FastAPI vs. NestJS).
-- **Phase 3.5 (this session):** Restructured the single-app repository
-  into the monorepo shape above. See
-  [`../CHANGELOG.md`](../CHANGELOG.md) "Phase 3.5" for the complete,
-  detailed record (files moved, directories created, validation
-  performed) — not fully repeated here to avoid the two documents
-  drifting out of sync; this file summarizes, `CHANGELOG.md` is the
-  detailed log.
+- **Phase 2:** All 18 source routes migrated to Next.js 16 App Router.
+- **Phase 3:** Full `docs/` tree, `CLAUDE.md`, 10 agent files built
+  from the uploaded Architecture V3 Volumes. Discovered and documented
+  (not yet resolved) the backend framework conflict.
+- **Phase 3.5:** Restructured into the monorepo shape above. See
+  [`../CHANGELOG.md`](../CHANGELOG.md) "Phase 3.5."
+- **Phase 3.6 (this session):** Resolved the backend framework conflict
+  — NestJS confirmed authoritative. Rewrote
+  [`architecture/BACKEND_ARCHITECTURE_V3.md`](architecture/BACKEND_ARCHITECTURE_V3.md)
+  (status UNRESOLVED → RESOLVED, full decision record, authoritative
+  stack table, preserved the superseded FastAPI candidate for
+  traceability rather than deleting it). Updated every other document
+  and agent file that referenced the conflict — see
+  [`../CHANGELOG.md`](../CHANGELOG.md) "Phase 3.6" for the complete,
+  file-by-file record (not repeated here to avoid the two documents
+  drifting out of sync). Updated three frontend code comments
+  (`config.ts`, `endpoints.ts`, `equipment-service.ts`) from "FastAPI"
+  to "NestJS" — comment-only, explicitly authorized, no logic changed,
+  re-verified with a clean typecheck + build.
 
 ## Work in progress
 
-None — Phase 3.5's structural work and validation are both complete as
-of this snapshot. What remains before Phase 3.5 can be called fully
-closed out is purely procedural: reviewing this session's `git diff`,
-committing, and reporting back to the human for the "Do not push
-automatically unless explicitly authorized" step per this phase's own
-instruction (commit performed; push withheld pending explicit
-authorization — see "Next step").
+None — Phase 3.6 is complete as of this snapshot.
 
 ## Known issues
 
+Carried over from Phase 3.5, unchanged this session (out of scope for
+a documentation-only phase):
+
 1. **`npm run lint` (apps/web) reports 12 errors + 8 warnings across 15
-   files** — pre-existing, not caused by the restructuring (confirmed:
-   present in files untouched by the move, including verbatim-ported
-   shadcn primitives). This is the **first time `npm run lint` was
-   actually executed** in this project's history — `next build` under
-   Next 16/Turbopack doesn't run this strict a lint pass, so it never
-   surfaced before. Mostly React `set-state-in-effect` violations in
-   hooks/components, plus a few `no-unescaped-entities`/
-   `no-html-link-for-pages` issues. **Not fixed this session** —
-   touching 15 files of application logic is out of scope for a pure
-   boundary-restructuring pass. Full file list in
+   files** — pre-existing application-code lint debt, unrelated to any
+   restructuring or documentation work. Full list in
    [`../CHANGELOG.md`](../CHANGELOG.md) "Phase 3.5." Next owner:
    frontend agent.
-2. **Nested workspace script arg-passthrough is unreliable** —
-   `npm run dev:web -- -p 3321` (root → `dev:web` → `dev --workspace=apps/web`)
-   fails because the extra arg gets appended to the wrong command in
-   the chain. Workaround: run `npm run dev --workspace=apps/web -- -p 3321`
-   directly (one level of delegation, not two), or `cd apps/web && npm run dev -- -p 3321`.
-   Not fixed — it's an inherent npm workspaces limitation with
-   double-delegated scripts, not a bug introduced here, and normal
-   usage (`npm run dev:web` with no extra args) is unaffected.
+2. **Nested workspace script arg-passthrough is unreliable**
+   (`npm run dev:web -- -p 3321` fails; use
+   `npm run dev --workspace=apps/web -- -p 3321` instead). Inherent npm
+   workspaces limitation, not a bug introduced here.
 
-## Architectural decisions made this session (Phase 3.5)
+## Architectural decisions made this session (Phase 3.6)
 
-1. **Package manager: npm workspaces** — no strong reason to switch
-   away from the npm/`package-lock.json` already established in Phase
-   2, per the restructuring brief's own instruction to keep the
-   existing package manager absent a strong reason to change.
-2. **`apps/web/src/services/simulation/*` was NOT moved to
-   `apps/simulation/`** — the working, client-side simulator is tightly
-   coupled to `apps/web`'s UI components (`LiveTelemetryPanel`, the
-   dashboard status bar import it directly). Moving it would break the
-   running app for zero benefit until a real MQTT/backend layer exists
-   to move it *to*. `apps/simulation/` was created as an empty boundary
-   for the **future, standalone** MQTT-publishing service instead, with
-   this distinction documented in three places
-   (`apps/simulation/README.md`,
-   [`architecture/SIMULATION_ARCHITECTURE_V3.md`](architecture/SIMULATION_ARCHITECTURE_V3.md)
-   §0, and here) so it can't be missed by a future agent.
-3. **`packages/shared` and `packages/api-contracts` were seeded with
-   real content but NOT wired into `apps/web`'s imports** — `apps/web`
-   still defines its own local types in `mock-data.ts`/`lib/services/*`.
-   Reconciling them is deliberately deferred, documented in both
-   packages' READMEs, to avoid a drive-by behavioral change during a
-   pure restructuring pass.
-4. **`packages/database`, `packages/config`, `packages/ui` were left
-   as README-only scaffolds** — `database` is blocked on the backend
-   framework decision (ORM choice depends on it); `config`/`ui` have no
-   second consumer yet to justify extracting anything, and creating
-   speculative shared abstractions was explicitly discouraged in the
-   brief ("do not over-engineer").
-5. **`docs/migration/MIGRATION_PLAN.md` was preserved unmodified**
-   (with a preface note added) rather than bulk-path-updated like every
-   other doc — it's a frozen point-in-time Phase 1 record; rewriting
-   its `src/...` references to `apps/web/src/...` would misrepresent
-   what the repository actually looked like at that point in history.
-6. **Did not fix the pre-existing lint findings** (see "Known issues"
-   #1) — flagged, not silently fixed nor silently ignored.
+1. **Backend framework: NestJS, resolved.** See
+   [`architecture/BACKEND_ARCHITECTURE_V3.md` §1](architecture/BACKEND_ARCHITECTURE_V3.md#1-the-decision)
+   for the full decision record — who decided, when, and exactly what
+   was decided. This is the single most consequential decision recorded
+   in this project's documentation history; everything backend-shaped
+   was blocked on it.
+2. **The superseded FastAPI candidate was preserved, not deleted** —
+   per explicit instruction not to discard useful architectural
+   information merely because it came from the non-chosen candidate.
+   Lives in
+   [`architecture/BACKEND_ARCHITECTURE_V3.md` §7](architecture/BACKEND_ARCHITECTURE_V3.md#7-superseded-the-fastapi-candidate-preserved-for-traceability).
+3. **`docs/migration/MIGRATION_PLAN.md` was again left unmodified** —
+   consistent with the Phase 3.5 precedent, frozen historical records
+   don't get rewritten when later decisions change the picture; only
+   living/tracking documents (`MIGRATION_PROGRESS.md`,
+   `DEVELOPMENT_STATE.md`, `CHANGELOG.md`) get updated, via new
+   appended entries, not edits to old ones.
+4. **Comment-only frontend code changes were made**, not deferred —
+   the instructing task explicitly authorized updating "frontend API
+   references/configuration when necessary to accurately point toward
+   the future NestJS backend contract." Scoped narrowly to three doc
+   comments; zero behavioral/logic changes, verified by a clean
+   typecheck and build afterward.
 
-## Pending decisions (carried over from Phase 3, still open)
+## Pending decisions (carried over, updated)
 
-1. **Backend framework: FastAPI vs. NestJS** — see
-   [`architecture/BACKEND_ARCHITECTURE_V3.md`](architecture/BACKEND_ARCHITECTURE_V3.md).
-   Still the single most important blocking decision in the project.
-   Now additionally gates: what goes in `apps/api/`, what ORM
-   `packages/database/` uses, and what `infrastructure/docker/` /
-   `infrastructure/redis/` actually need to contain.
+1. ~~Backend framework: FastAPI vs. NestJS~~ — **RESOLVED this
+   session.** No longer pending.
 2. Whether `docs/architecture/` or `docs/database/` should be the
-   canonical database-docs location (Phase 3 finding, unchanged).
+   canonical database-docs location (Phase 3 finding, unchanged, still
+   open — low priority, doesn't block anything).
 
 ## Important files
 
-- [`../CLAUDE.md`](../CLAUDE.md) — master instruction file, updated this
-  session with the monorepo structure and boundary rules
-- [`../CHANGELOG.md`](../CHANGELOG.md) — new this session, detailed
-  session-by-session log
-- [`architecture/SOFTWARE_ARCHITECTURE_V3.md` §1a](architecture/SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35) — the monorepo layout, canonical description
-- `apps/web/README.md` — frontend-specific getting-started (moved out
-  of the old root `README.md`, which is now the monorepo entry point)
-- Every `apps/*/README.md` and `packages/*/README.md` — per-workspace
-  boundary rules and current (empty/scaffold) status
+- [`../CLAUDE.md`](../CLAUDE.md) — updated this session, no longer
+  presents the backend framework as undecided
+- [`../CHANGELOG.md`](../CHANGELOG.md) — "Phase 3.6" has the complete
+  file-by-file change record
+- [`architecture/BACKEND_ARCHITECTURE_V3.md`](architecture/BACKEND_ARCHITECTURE_V3.md) — the decision record, now the canonical backend reference
+- [`../.claude/agents/backend-agent.md`](../.claude/agents/backend-agent.md) — fully rewritten with the authoritative stack
 
 ## Validation status
 
-All performed and passing except where noted:
-
 | Check | Result |
 |---|---|
-| `npm install` (root) | ✅ 8 workspaces linked correctly |
-| `npm run typecheck` (apps/web) | ✅ clean |
-| `npm run typecheck --workspace=packages/shared` | ✅ clean |
-| `npm run typecheck --workspace=packages/api-contracts` | ✅ clean |
-| `npm run build:web` | ✅ clean, all 19 routes, identical to pre-move |
-| `npm run dev:api` / `build:simulation` (placeholders) | ✅ print status, exit 0 |
-| `next dev` live smoke test, all 18 real routes + 1 unknown-path 404 | ✅ all correct |
-| `npm run lint` (apps/web) | ⚠️ 12 errors + 8 warnings — pre-existing, see "Known issues" #1 |
+| Repo-wide grep for stale FastAPI/"unresolved"/"Candidate" language | ✅ every match reviewed; each is either intentional (historical/superseded record) or fixed |
+| `npm run typecheck` (apps/web) | ✅ clean, after the 3 comment edits |
+| `npm run build:web` | ✅ clean, all 19 routes, confirms comment-only edits had no behavioral impact |
+| `git status` / `git diff --stat` reviewed before commit | ✅ |
+
+No backend/database/Prisma/NestJS commands were run — nothing to
+validate there yet, by design (Phase 4 not started).
 
 ## Last known good commit
 
-At the time this document was written, Phase 3.5's changes were
-staged/committed locally (see `git log -1`) but **not pushed** —
-per this phase's explicit instruction not to push without authorization.
-The last known good, pushed-to-remote commit is `65c21d1` ("docs: Phase
-3 — establish permanent engineering documentation & agent system").
-Check `git log` and `git status` directly for the exact current state
-rather than trusting a specific hash written here, since this document
-can go stale.
+Check `git log` directly rather than trusting a specific hash written
+here, since this document can go stale. At the time of writing, this
+session's changes were committed on top of the Phase 3.5 commit
+(`e301c5c` at last check) with a new commit documenting the backend
+decision resolution.
 
 ## Next step
 
-1. **Human review + explicit authorization to push** the Phase 3.5
-   commit — withheld per instruction.
-2. Once pushed: get the backend framework decision made (blocks
-   everything downstream — `apps/api`, `packages/database`,
-   `infrastructure/docker`, `infrastructure/redis`).
-3. Unblocked in parallel: fix the pre-existing lint findings
-   (frontend agent), establish a baseline test suite (testing agent).
+1. **Phase 4 authorization** — the architectural question is settled;
+   actual NestJS/Prisma implementation still requires an explicit go-ahead
+   before the backend agent starts writing code in `apps/api/`.
+2. Unblocked in parallel, whenever convenient: fix the pre-existing
+   lint findings (frontend agent), establish a baseline test suite
+   (testing agent).
+3. Low priority: resolve the `docs/architecture/` vs `docs/database/`
+   canonical-location question from Phase 3.
 
 ## AI Handover Protocol — read this every time
 
@@ -184,21 +153,17 @@ file, (3) [`../CHANGELOG.md`](../CHANGELOG.md), (4)
 (5) the relevant architecture document(s) for the task, (6) the
 relevant [`../.claude/agents/`](../.claude/agents/) instructions, (7)
 recent `git log`. Then **inspect the actual code** before making
-changes — never assume a feature is complete merely because
-documentation says so, and never assume the repository is in the state
-a previous conversation implies without checking `git status` first.
+changes — never assume a feature or decision is final merely because
+documentation says so at a glance; read the cited evidence.
 
 **Continuation rule:** if the previous session stopped mid-task, do not
 restart from scratch. Determine what was completed, what remains, which
-files changed, whether the existing implementation actually works, and
-continue from that point. This document, this session, is itself an
-example of following that rule — Phase 3.5 was picked up mid-restructuring
-rather than redone.
+files changed, and continue from that point — this session is itself an
+example, having been resumed mid-edit from a tool-limit cutoff.
 
 **End-of-session rule:** before ending any session, update this file,
 [`../CHANGELOG.md`](../CHANGELOG.md), and
 [`migration/MIGRATION_PROGRESS.md`](migration/MIGRATION_PROGRESS.md),
 record unresolved issues and the exact next task, and commit to git
-with a descriptive message — leave the repository recoverable by a
-completely different agent. Never use `git reset --hard`, `git clean
+with a descriptive message. Never use `git reset --hard`, `git clean
 -fd`, or `git checkout -- .` without explicit human authorization.

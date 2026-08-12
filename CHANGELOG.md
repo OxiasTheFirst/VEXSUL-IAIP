@@ -6,7 +6,104 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
-## Phase 3.5 — Monorepo Architecture Restructuring (in progress)
+## Phase 3.6 — Backend Architecture Decision Resolved
+
+**Objective:** resolve the backend framework conflict flagged in Phase
+3 and re-flagged as still-open through Phase 3.5. An explicit
+instruction from the VEXSUL team decided the question: *"For the
+VEXSUL architecture going forward, Candidate B [NestJS] is the intended
+authoritative backend direction."*
+
+**Decision:** NestJS · TypeScript · PostgreSQL · Prisma · Redis ·
+BullMQ · WebSockets · MQTT · EMQX · Docker · REST `/api/v1` ·
+OpenAPI/Swagger · JWT · RBAC. The earlier FastAPI/Python/SQLAlchemy
+candidate (from uploaded Architecture V3 Volumes 1, 4, 6, marked
+"Draft") is superseded, not deleted — preserved in
+[`docs/architecture/BACKEND_ARCHITECTURE_V3.md` §7](docs/architecture/BACKEND_ARCHITECTURE_V3.md#7-superseded-the-fastapi-candidate-preserved-for-traceability)
+for traceability.
+
+**Documentation updated:**
+- `docs/architecture/BACKEND_ARCHITECTURE_V3.md` — full rewrite: status
+  changed from "UNRESOLVED CONFLICT" to "RESOLVED," full decision
+  record, authoritative stack table, `apps/api/` module structure
+  (unchanged from the framework-agnostic list already documented),
+  database ownership rules, Redis/BullMQ usage policy, superseded
+  FastAPI record preserved in its own section.
+- `docs/architecture/SOFTWARE_ARCHITECTURE_V3.md` — §8 rewritten from
+  "OPEN CONFLICT" to "Backend framework decision: NestJS," with a
+  strikethrough comparison table; top banner and cross-reference
+  anchors fixed throughout the doc tree.
+- `docs/architecture/API_SPECIFICATION_V3.md`,
+  `docs/architecture/DATABASE_ARCHITECTURE_V3.md`,
+  `docs/architecture/IOT_ARCHITECTURE_V3.md` — removed "Candidate A/B"
+  and "whichever framework wins" language; confirmed Prisma as ORM and
+  NestJS/`apps/api` as the IoT/MQTT module owner; fixed a diagram in
+  the IoT doc that had labeled the NestJS step as FastAPI's under
+  "Candidate A" (self-contradictory even before this resolution).
+- `docs/architecture/SIMULATION_ARCHITECTURE_V3.md` — checked, already
+  framework-agnostic, no changes needed.
+- `CLAUDE.md` — Technology stack, Conflict rule, Monorepo boundary
+  rules, Scope boundaries sections updated to state the resolution
+  while keeping the general "don't silently resolve conflicts" rule
+  intact as a standing principle for future decisions.
+- `docs/README.md`, root `README.md`, `docs/product/PRD.md`,
+  `docs/migration/MIGRATION_PROGRESS.md` (new Phase 3.6 section added,
+  Phase 3's historical entry left factually intact with one
+  clarifying tense fix so it doesn't read as still-current) — all
+  updated to stop presenting FastAPI/NestJS as an open question.
+  `docs/migration/MIGRATION_PLAN.md` was **not** touched — same
+  reasoning as Phase 3.5: it's a frozen historical record.
+- `docs/DEVELOPMENT_STATE.md` — full update: new current phase, the
+  decision recorded under "Architectural decisions," removed from
+  "Pending decisions."
+- 6 of 10 `.claude/agents/*.md` updated (`backend-agent.md` fully
+  rewritten with the new stack and module list; `frontend-agent.md`,
+  `devops-agent.md`, `database-agent.md`, `iot-agent.md`,
+  `api-agent.md` had FastAPI/"unresolved"/"blocked" language
+  corrected). `security-agent.md`, `testing-agent.md`,
+  `ui-ux-agent.md`, `simulation-agent.md` checked, found clean.
+- `apps/api/README.md`, `apps/api/scaffold-notice.js`,
+  `packages/database/README.md`, `infrastructure/redis/README.md`,
+  `infrastructure/README.md` — updated from "blocked on framework
+  decision" to "decision resolved, implementation not yet authorized."
+
+**Frontend code comments updated** (explicitly authorized — "update
+frontend API references/configuration when necessary to accurately
+point toward the future NestJS backend contract"), **no logic
+changed**:
+- `apps/web/src/lib/platform/config.ts` — "FastAPI service" → "NestJS API"
+- `apps/web/src/lib/platform/endpoints.ts` — "integration contract for
+  the FastAPI team" → "integration contract for the NestJS backend team"
+- `apps/web/src/lib/services/equipment-service.ts` — "When the FastAPI
+  backend... is deployed" → "When the NestJS backend... is deployed"
+
+**Validation performed:**
+- Repo-wide grep for `FastAPI` across `apps/web/src/` — clean (zero
+  remaining references) after the three comment fixes above.
+- Repo-wide grep for `FastAPI|Candidate A|Candidate B|UNRESOLVED
+  CONFLICT|unresolved conflict|not decided` across all `.md`/`.ts`/
+  `.js`/`.json` files (excluding `.next` build cache) — every match
+  reviewed; each is either an intentional historical/superseded
+  reference (preserved on purpose, e.g. `BACKEND_ARCHITECTURE_V3.md`
+  §7, the frozen `MIGRATION_PLAN.md`) or has been fixed.
+- `npm run typecheck` (apps/web) — clean after the three code-comment edits.
+- `npm run build:web` — clean, all 19 routes, confirming the
+  comment-only changes had no behavioral impact.
+
+**Not done in this phase (by design):** no NestJS modules, no Prisma
+schema, no database migrations, no EMQX/MQTT client, no Redis
+infrastructure, no production APIs, no BullMQ workers, no
+authentication implementation. Resolving the framework conflict is a
+documentation/architecture decision, not backend implementation —
+Phase 4 has not been authorized to begin.
+
+**Known issues carried over, unchanged:** the pre-existing lint findings
+and the nested-workspace-script arg-passthrough limitation from Phase
+3.5 — see that section below, still accurate.
+
+---
+
+## Phase 3.5 — Monorepo Architecture Restructuring
 
 **Objective:** restructure the single-app repository into an npm
 workspaces monorepo (`apps/*`, `packages/*`, `infrastructure/`) before
