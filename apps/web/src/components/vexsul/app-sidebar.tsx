@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
@@ -32,7 +33,9 @@ export function AppSidebar({
       <div className={cn("flex h-14 items-center border-b border-sidebar-border", collapsed ? "justify-center px-2" : "px-4")}>
         <Link href="/app" className="flex items-center overflow-hidden" aria-label="VEXSUL home">
           {collapsed ? (
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-primary/15 text-[12px] font-bold text-primary ring-1 ring-inset ring-primary/30">V</span>
+            <span className="grid h-8 w-8 place-items-center">
+              <Image src="/vexsul-mark.png" alt="VEXSUL" width={28} height={24} className="h-auto w-7" />
+            </span>
           ) : (
             <VexsulLogo />
           )}

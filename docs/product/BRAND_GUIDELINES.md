@@ -123,6 +123,47 @@ instruction (repeated from the original migration brief): animation
 should communicate state changes, not become a showcase — no excessive
 bouncing, spinning, or scaling.
 
+## Logo
+
+The real VEXSUL mark — a double-chevron "V," solid fill, transparent
+background — is implemented as of this session, replacing the earlier
+placeholder (a hand-drawn abstract chevron SVG used as a stand-in
+during Phases 1–3). Source asset supplied by the project owner; used
+as-is with no recoloring, stretching, or redesign, per instruction.
+
+- **Master asset:** `apps/web/public/vexsul-mark.png` — tight-cropped,
+  transparent PNG, non-square (wide chevron shape). Used by
+  `components/vexsul/logo.tsx` (`VexsulLogo`) at full aspect ratio in
+  the sidebar, top nav, and auth screens.
+- **App icons:** `apps/web/src/app/icon.png` (192×192),
+  `apple-icon.png` (180×180), and `favicon.ico` (16/32/48 multi-res) —
+  all generated from the same master asset, padded into a transparent
+  square canvas (never stretched) so the mark isn't distorted at
+  square aspect ratios. Placed using Next.js App Router's file-based
+  icon convention (auto-detected, no manual `metadata.icons` needed —
+  the earlier manual `icons: { icon: "/favicon.ico" }` entry was
+  removed from `layout.tsx` in favor of this).
+- **Collapsed sidebar rail:** the previous single-letter "V" text
+  placeholder (`app-sidebar.tsx`) now renders the same mark at small
+  size instead.
+
+**Logo color note:** the supplied mark's blue (`#0063FE`, sampled from
+the source asset) is close to but not identical to this guide's
+documented `--vx-blue` (`#2563eb`). This is common — a dedicated
+"logomark blue" distinct from the UI accent blue — and is **not**
+being reconciled by recoloring either one; the logo is used exactly as
+supplied, and UI accent colors are unchanged. Noted here for anyone
+who later designs print/merchandise assets and wonders why the two
+blues don't hex-match.
+
+**Known follow-up (not fixed this session):** `layout.tsx`'s Open
+Graph/Twitter card image (`OG_IMAGE`) still points to a stale preview
+screenshot URL from the original Lovable-hosted prototype, unrelated to
+this VEXSUL logo. Flagged, not fixed — replacing it properly needs a
+real marketing screenshot or OG banner, not just the logomark stretched
+to fit, which would look poor. Left as digital branding debt for a
+follow-up session with the right asset.
+
 ## Responsive behavior
 
 Mobile-first breakpoints: `xs` (26rem/416px, a custom breakpoint added

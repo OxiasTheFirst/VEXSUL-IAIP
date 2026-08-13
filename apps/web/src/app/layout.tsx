@@ -11,7 +11,6 @@ const OG_IMAGE =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  icons: { icon: "/favicon.ico" },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
