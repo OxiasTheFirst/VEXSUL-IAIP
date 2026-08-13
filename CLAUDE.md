@@ -224,3 +224,37 @@ Before ending any development session on VEXSUL:
 
 This repository must always be resumable by a different AI session.
 Never assume continuity.
+## AUTHORITATIVE ARCHITECTURE — PHASE 4
+
+The authoritative VEXSUL backend and IoT architecture is:
+
+- Frontend: Next.js
+- Backend: NestJS
+- Language: TypeScript
+- Database: PostgreSQL
+- ORM: Prisma
+- Cache: Redis
+- Background jobs: BullMQ
+- Application realtime: WebSockets
+- IoT platform: AWS IoT Core
+- IoT protocol: MQTT over TLS
+- Object storage: Amazon S3
+- Containers: Docker
+
+AWS IoT Core is the authoritative production MQTT/IoT platform.
+
+EMQX is SUPERSEDED.
+FastAPI is SUPERSEDED.
+
+Agents must not independently change these architectural decisions.
+
+Before Phase 4 implementation, agents MUST read:
+
+- docs/DEVELOPMENT_STATE.md
+- docs/architecture/BACKEND_ARCHITECTURE_V3.md
+- docs/architecture/SOFTWARE_ARCHITECTURE_V3.md
+- docs/architecture/IOT_ARCHITECTURE_V3.md
+- docs/architecture/API_SPECIFICATION_V3.md
+- docs/architecture/DATABASE_ARCHITECTURE_V3.md
+
+Phase 4 must not begin unless explicitly authorized.

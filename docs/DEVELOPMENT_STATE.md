@@ -167,3 +167,30 @@ example, having been resumed mid-edit from a tool-limit cutoff.
 record unresolved issues and the exact next task, and commit to git
 with a descriptive message. Never use `git reset --hard`, `git clean
 -fd`, or `git checkout -- .` without explicit human authorization.
+## Final IoT Architecture Decision
+
+As of Phase 3.6 architecture finalization, AWS IoT Core is the
+authoritative production IoT platform for VEXSUL.
+
+The application backend remains NestJS.
+
+The authoritative stack is:
+
+- Next.js
+- NestJS
+- PostgreSQL
+- Prisma
+- Redis
+- BullMQ
+- WebSockets
+- AWS IoT Core
+- MQTT over TLS
+- Amazon S3
+- Docker
+
+EMQX is superseded and must not be reintroduced as the production
+MQTT broker without an explicit architecture decision.
+
+FastAPI is superseded as the backend framework.
+
+Phase 4 implementation has NOT started.

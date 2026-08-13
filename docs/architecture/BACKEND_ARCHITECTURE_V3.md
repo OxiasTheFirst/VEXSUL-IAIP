@@ -1,224 +1,1191 @@
 # VEXSUL — Backend Architecture (V3)
 
-Status: **RESOLVED.** The backend framework conflict documented in this
-file through Phase 3.5 has been resolved by an explicit human decision:
-**NestJS is the authoritative VEXSUL backend framework.** This
-supersedes the "Candidate A vs. Candidate B" framing this document used
-previously — see §1 for the record of that decision and §7 for what the
-superseded FastAPI candidate looked like, preserved for traceability
-rather than deleted.
+Status: **RESOLVED.** The backend framework and infrastructure direction documented in this file has been explicitly resolved for Phase 4 implementation.
 
-No backend exists yet (by design — this repository was frontend-only
-through Phase 2, and Phase 3.5 added only an empty architectural
-boundary at `apps/api/`). This document is the blueprint Phase 4 will
-implement against. **Phase 4 implementation has still not started** —
-resolving this conflict does not itself constitute backend
-implementation.
+**Authoritative backend framework: NestJS.**
+**Authoritative backend language: TypeScript.**
+**Authoritative IoT platform: AWS IoT Core.**
+
+This document is the backend implementation blueprint for Phase 4. It defines the backend application architecture, database ownership, API boundaries, authentication/authorization, background processing, real-time communication, and integration with the AWS IoT platform.
+
+No production backend implementation is assumed to exist unless explicitly stated elsewhere in the repository.
+
+---
 
 ## 0. Monorepo location
 
-The backend lives at **`apps/api/`** — currently an empty boundary
-(`package.json` with a placeholder script + a `README.md`). It will own
-database access via `packages/database/` and share request/response
-contracts with `apps/web` via `packages/api-contracts/`. See
-[`SOFTWARE_ARCHITECTURE_V3.md` §1a](SOFTWARE_ARCHITECTURE_V3.md#1a-repository-structure-monorepo-added-phase-35).
-Boundary rule: `apps/api` must never contain UI components, and
-`apps/web`/`apps/simulation` must never access the database directly —
-only `apps/api` does.
+The backend lives at:
 
-## 1. The decision
-
-**Decision date:** this session, following an explicit human
-instruction stating *"For the VEXSUL architecture going forward,
-Candidate B is the intended authoritative backend direction."*
-
-**Decided by:** the project owner (VEXSUL team), via direct instruction
-to this AI session — not inferred, not silently chosen by an agent.
-
-**What was decided:** the backend stack formerly labeled "Candidate B"
-(NestJS/TypeScript/Prisma) is authoritative. The formerly-labeled
-"Candidate A" (FastAPI/Python/SQLAlchemy), which came from the uploaded
-Architecture V3 Volumes 1, 4, and 6, is **superseded**. Those Volumes
-are marked "Draft" in their own status field, so this is a legitimate,
-expected revision of draft documents — not an override of a finalized
-spec.
-
-## 2. Authoritative backend stack
-
-| Concern | Decision |
-|---|---|
-| Framework | **NestJS** |
-| Language | **TypeScript** |
-| Database | **PostgreSQL** |
-| ORM | **Prisma** (schema + generated client + migrations) |
-| Cache | **Redis** |
-| Background jobs | **BullMQ** |
-| Real-time | **WebSockets** |
-| IoT communication | **MQTT** |
-| MQTT broker | **EMQX** |
-| Containerization | **Docker** |
-| API style | **REST**, prefix **`/api/v1`** |
-| API documentation | **OpenAPI/Swagger** |
-| Authentication | **JWT** access/refresh tokens |
-| Authorization | **RBAC** |
-| Password storage | secure hashing (bcrypt/argon2 — exact choice left to implementation) |
-| Validation | DTO/schema validation (`class-validator`/`class-transformer`, NestJS-idiomatic) |
-| Audit logging | required for critical actions (see `audit_logs` table) |
-| Soft deletion | required where appropriate (matches `deleted_at` columns already in the Core Platform schema) |
-| Secrets/config | environment-based, never committed (see [`../development/CODING_STANDARDS.md`](../development/CODING_STANDARDS.md)) |
-
-## 3. Module structure (`apps/api/`)
-
-One NestJS application with clear internal module boundaries — **not**
-a separate deployable app per business module:
-
-```
+```text
 apps/api/
-  src/
-    modules/
-      auth/
-      users/
-      companies/
-      roles/
-      permissions/
-      sites/
-      equipment/
-      equipment-passports/
-      devices/
-      device-types/
-      telemetry/
-      maintenance/
-      work-orders/
-      inspections/
-      reports/
-      analytics/
-      notifications/
-      alerts/
-      documents/
-      simulation/
-      iot/
-      audit/
-    common/
-    config/
-    main.ts
-    app.module.ts
 ```
 
-This module list is the same superset already recorded in §5 below
-(originally cross-checked against every table group in
-[`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md)) — nothing
-was invented for this decision, it was already framework-agnostic. The
-exact internal structure of each module (`*.controller.ts`,
-`*.service.ts`, `*.module.ts`, `dto/`, etc.) may follow whatever NestJS
-convention the implementing team prefers, as long as module boundaries
-stay clear and match this list.
+The backend is a single NestJS application with clear internal module boundaries.
 
-## 4. Database ownership
+It owns the application's server-side business logic and is the only application allowed to access the PostgreSQL database.
 
-Per [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md) and
-the Master Database Relationship spec: `packages/database/` owns the
-Prisma schema, migrations, generated client, and database utilities.
-`apps/api` is the only consumer with database access — `apps/web` and
-`apps/simulation` must never connect to PostgreSQL directly. This rule
-predates and is unaffected by this decision; seeing it stated again
-here is confirmation, not a new rule.
+The repository boundaries are:
 
-## 5. What was already framework-agnostic (unaffected by this decision)
+```text
+apps/web          → Next.js frontend
+apps/api          → NestJS backend
+apps/simulation   → simulation services
+packages/database → Prisma schema, migrations and generated database client
+packages/api-contracts → shared API contracts/types
+packages/shared  → shared application types/utilities
+packages/config  → shared configuration
+packages/ui      → shared UI components
+infrastructure/  → deployment and infrastructure configuration
+```
 
-These were already documented without depending on which framework
-won, and remain unchanged:
+Boundary rules:
 
-- **Authentication:** JWT access + refresh tokens, RBAC, hashed
-  passwords, optional MFA, session management (matches
-  `apps/web/src/lib/platform/auth.ts`'s mock session shape already).
-- **API standard:** RESTful, `/api/v1` prefix, JSON, UUID identifiers,
-  pagination, filtering, OpenAPI/Swagger documentation. See
-  [`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md).
-- **Module boundaries:** auth, users, companies, roles, permissions,
-  sites, equipment, equipment-passports, devices, device-types,
-  telemetry, maintenance-plans, maintenance-logs, work-orders,
-  inspections, inspection-reports, reports, analytics, notifications,
-  alerts, documents, attachments, simulation, iot, rfid/nfc/qr
-  identity, activity-logs, audit-logs.
-- **Telemetry pipeline:** `ESP32/Simulator → MQTT → EMQX → NestJS
-  IoT/Telemetry module → Validation → Prisma → PostgreSQL → WebSocket →
-  Next.js dashboard`. See [`IOT_ARCHITECTURE_V3.md`](IOT_ARCHITECTURE_V3.md).
-- **Business rules:** role-based authorization on every request; audit
-  logging for critical actions; soft delete for business entities;
-  immutable maintenance history.
-- **Security:** HTTPS, CORS, rate limiting, input validation, secure
-  uploads, encryption of sensitive fields, secrets management.
+* `apps/api` must never contain UI components.
+* `apps/web` must never access PostgreSQL directly.
+* `apps/simulation` must never access PostgreSQL directly unless explicitly designed as a backend-side simulation service in a future phase.
+* Database access is centralized through the backend/database architecture.
+* IoT devices communicate through **AWS IoT Core**, not directly with PostgreSQL or the frontend.
+* AWS infrastructure must not be tightly coupled into frontend components.
 
-## 6. Redis and BullMQ usage
+See `SOFTWARE_ARCHITECTURE_V3.md` for the complete repository architecture.
 
-Redis is part of the confirmed backend infrastructure (not "future," as
-the superseded FastAPI candidate had it). BullMQ should be used for
-genuinely asynchronous/background work — examples: report generation,
-notification delivery, telemetry-processing jobs where volume warrants
-it, maintenance reminders, document processing, scheduled tasks. Use
-plain synchronous NestJS service logic everywhere else — **do not
-introduce a queue for operations that don't need one.** This mirrors
-the same "don't over-engineer" principle applied throughout this
-project's documentation and monorepo scaffolding.
+---
 
-## 7. Superseded: the FastAPI candidate (preserved for traceability)
+# 1. Authoritative backend decision
 
-Not deleted, because "do not delete useful architectural information
-merely because it came from the FastAPI candidate" — the
-framework-agnostic parts of what Volumes 1/4/6 described (module list,
-telemetry flow concept, security requirements) are already folded into
-§5 above. What's specifically superseded is:
+## 1.1 Framework
 
-- **Framework/language/ORM:** FastAPI + Python + SQLAlchemy + Alembic
-  → replaced by NestJS + TypeScript + Prisma.
-- **Folder structure:** Volume 4's Python-idiomatic
-  `app/{api,core,models,schemas,services,repositories,mqtt,websocket,simulation,reports,utils,tests}/`
-  → replaced by §3's NestJS-idiomatic `apps/api/src/modules/*` above.
-- **Redis scope:** Volume 4/6 marked Redis "(future)" → now confirmed
-  current scope per §2.
-- **MQTT broker naming:** Volumes 1/4/6 said generic "MQTT Broker" →
-  now confirmed as EMQX specifically per §2 (not itself a contradiction
-  — EMQX is a valid, common choice — just now made explicit).
+The authoritative backend framework is:
 
-Original source citations, kept for anyone auditing this decision
-later: Volume 1 §7 *"Framework: FastAPI"*; Volume 4 "Technology Stack"
-*"FastAPI, Python, PostgreSQL, SQLAlchemy, Alembic, Redis (future), MQTT
-Broker, WebSocket, Docker"*; Volume 6 "Target Infrastructure" *"Backend:
-Docker + FastAPI."*
+**NestJS + TypeScript**
 
-**Recommended follow-up (not done automatically here):** if whoever
-maintains the original Architecture V3 Volume `.docx` files wants them
-to stay in sync with this decision, Volumes 1, 4, and 6 should be
-updated to reflect NestJS/Prisma — they're marked "Draft," so this is
-expected. This repository's `docs/` tree is now internally consistent
-regardless of whether that happens.
+NestJS was selected as the implementation framework for Phase 4.
 
-## 8. Code comments updated to match
+The previously documented FastAPI/Python architecture is considered **superseded historical architecture** and must not be reintroduced unless the project owner explicitly changes the architecture again.
 
-`apps/web/src/lib/platform/endpoints.ts` and `config.ts` previously
-described the REST contract as being "for the FastAPI team" / "FastAPI
-service, versioned per Volume 4." Both were updated in this same change
-to reference NestJS instead — see
-[`FRONTEND_ARCHITECTURE_V3.md`](FRONTEND_ARCHITECTURE_V3.md) for
-confirmation this was a comment-only change with no behavioral impact
-(both frameworks would honor the same `/api/v1/...` paths).
+The decision is based on the current VEXSUL architecture and the project's existing TypeScript/Next.js monorepo direction.
 
-## 9. Scope boundary — still applies
+---
 
-Resolving this conflict is a documentation/architecture decision, not
-an implementation. Per explicit instruction, **no backend implementation
-happens in this change**: no NestJS modules, no Prisma schema, no
-database migrations, no EMQX/MQTT client, no Redis infrastructure, no
-production APIs, no BullMQ workers, no authentication implementation —
-unless any of those already existed and only needed documentation
-alignment (none did). This document and
-[`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md) are the blueprint
-Phase 4 will implement against.
+## 1.2 Authoritative infrastructure direction
 
-## See also
+The backend architecture is designed to run within an AWS-based production environment.
 
-- [`SOFTWARE_ARCHITECTURE_V3.md` §8](SOFTWARE_ARCHITECTURE_V3.md#8-backend-framework-decision-nestjs) — the same decision, summarized
-- [`API_SPECIFICATION_V3.md`](API_SPECIFICATION_V3.md)
-- [`DATABASE_ARCHITECTURE_V3.md`](DATABASE_ARCHITECTURE_V3.md)
-- [`IOT_ARCHITECTURE_V3.md`](IOT_ARCHITECTURE_V3.md)
-- [`../../CHANGELOG.md`](../../CHANGELOG.md) — the session record of this decision
+The authoritative IoT platform is:
+
+**AWS IoT Core**
+
+AWS IoT Core provides the managed MQTT communication layer for VEXSUL devices and simulations.
+
+This replaces the previously documented EMQX broker decision.
+
+EMQX must therefore **not** be introduced into the Phase 4 implementation unless the project owner explicitly changes the architecture.
+
+The broader AWS infrastructure architecture — including compute, networking, storage, database hosting, monitoring, secrets, and deployment — is documented separately in `CLOUD.md` and related infrastructure documentation.
+
+---
+
+# 2. Authoritative backend stack
+
+| Concern                             | Decision                                               |
+| ----------------------------------- | ------------------------------------------------------ |
+| Backend framework                   | **NestJS**                                             |
+| Language                            | **TypeScript**                                         |
+| Database                            | **PostgreSQL**                                         |
+| ORM                                 | **Prisma**                                             |
+| Cache                               | **Redis**                                              |
+| Background jobs                     | **BullMQ**                                             |
+| Real-time application communication | **WebSockets**                                         |
+| IoT communication protocol          | **MQTT**                                               |
+| Managed IoT platform / MQTT broker  | **AWS IoT Core**                                       |
+| Containerization                    | **Docker**                                             |
+| API style                           | **REST**                                               |
+| API prefix                          | **`/api/v1`**                                          |
+| API documentation                   | **OpenAPI / Swagger**                                  |
+| Authentication                      | **JWT access + refresh tokens**                        |
+| Authorization                       | **RBAC**                                               |
+| Password storage                    | Secure password hashing                                |
+| Request validation                  | NestJS DTO/schema validation                           |
+| Audit logging                       | Required for critical actions                          |
+| Soft deletion                       | Required where appropriate                             |
+| Configuration                       | Environment-based configuration                        |
+| Secrets                             | Never committed to source control                      |
+| Cloud platform                      | **AWS**                                                |
+| Database access                     | Backend-controlled through Prisma                      |
+| IoT device identity                 | AWS IoT Core device identity/certificates and policies |
+
+The exact AWS service mapping for compute, PostgreSQL hosting, Redis hosting, object storage, secrets, networking, logging, and deployment belongs in `CLOUD.md`.
+
+---
+
+# 3. Backend application architecture
+
+VEXSUL uses a modular NestJS architecture.
+
+The backend is **one deployable application initially**, rather than creating a separate microservice for every business domain.
+
+This avoids unnecessary operational complexity during the early stages while preserving clear domain boundaries.
+
+```text
+apps/api/
+└── src/
+    ├── modules/
+    │   ├── auth/
+    │   ├── users/
+    │   ├── companies/
+    │   ├── roles/
+    │   ├── permissions/
+    │   ├── sites/
+    │   ├── equipment/
+    │   ├── equipment-passports/
+    │   ├── devices/
+    │   ├── device-types/
+    │   ├── telemetry/
+    │   ├── maintenance/
+    │   ├── work-orders/
+    │   ├── inspections/
+    │   ├── reports/
+    │   ├── analytics/
+    │   ├── notifications/
+    │   ├── alerts/
+    │   ├── documents/
+    │   ├── simulation/
+    │   ├── iot/
+    │   └── audit/
+    │
+    ├── common/
+    ├── config/
+    ├── main.ts
+    └── app.module.ts
+```
+
+The exact internal structure of each module may follow normal NestJS conventions, for example:
+
+```text
+module/
+├── module.module.ts
+├── module.controller.ts
+├── module.service.ts
+├── dto/
+├── entities/
+├── guards/
+├── interfaces/
+└── tests/
+```
+
+The implementation team must preserve clear module boundaries.
+
+---
+
+# 4. Core backend modules
+
+The initial backend module boundaries are:
+
+### Authentication
+
+Responsible for:
+
+* login
+* logout
+* access tokens
+* refresh tokens
+* session management
+* password management
+* MFA support where implemented
+* authentication events
+
+### Users
+
+Responsible for:
+
+* user profiles
+* user lifecycle
+* user-company relationships
+* user status
+
+### Companies
+
+Responsible for:
+
+* company accounts
+* company configuration
+* company-level isolation
+
+### Roles and permissions
+
+Responsible for:
+
+* roles
+* permissions
+* role assignment
+* authorization policies
+
+### Sites
+
+Responsible for:
+
+* industrial sites
+* warehouses
+* facilities
+* site-level configuration
+
+### Equipment
+
+Responsible for:
+
+* industrial equipment
+* equipment categories
+* equipment status
+* equipment relationships
+
+### Equipment passports
+
+Responsible for:
+
+* equipment identity
+* equipment history
+* specifications
+* ownership/assignment information
+* lifecycle information
+
+### Devices
+
+Responsible for:
+
+* IoT devices
+* device registration
+* device identity
+* device status
+* device-to-equipment relationships
+* device configuration
+
+### Device types
+
+Responsible for:
+
+* supported device models
+* sensor capabilities
+* device classifications
+
+### Telemetry
+
+Responsible for:
+
+* telemetry ingestion
+* telemetry validation
+* normalization
+* persistence
+* querying
+* aggregation
+
+### Maintenance
+
+Responsible for:
+
+* maintenance plans
+* maintenance schedules
+* maintenance records
+* maintenance history
+
+### Work orders
+
+Responsible for:
+
+* work-order creation
+* assignment
+* status
+* priority
+* completion
+* history
+
+### Inspections
+
+Responsible for:
+
+* inspection scheduling
+* inspection forms
+* inspection results
+* inspection reports
+
+### Reports
+
+Responsible for:
+
+* report generation
+* report configuration
+* report history
+* asynchronous report generation through BullMQ where appropriate
+
+### Analytics
+
+Responsible for:
+
+* operational analytics
+* equipment metrics
+* telemetry-derived metrics
+* performance indicators
+
+### Notifications
+
+Responsible for:
+
+* user notifications
+* system notifications
+* notification preferences
+* notification delivery
+
+### Alerts
+
+Responsible for:
+
+* equipment alerts
+* telemetry threshold alerts
+* operational alerts
+* alert lifecycle
+
+### Documents
+
+Responsible for:
+
+* document metadata
+* attachments
+* document relationships
+* document processing
+
+Actual object/file storage is an infrastructure concern and will be defined in `CLOUD.md`.
+
+### Simulation
+
+Responsible for:
+
+* simulation configuration
+* simulated equipment
+* simulated telemetry
+* simulation scenarios
+
+Simulation must remain architecturally compatible with real IoT devices.
+
+### IoT
+
+Responsible for:
+
+* AWS IoT Core integration
+* MQTT message handling
+* device communication
+* device registration integration
+* telemetry ingestion
+* IoT event processing
+* IoT-related authorization
+
+### Audit
+
+Responsible for:
+
+* critical activity records
+* security events
+* administrative actions
+* compliance-related history
+
+---
+
+# 5. Database ownership
+
+PostgreSQL is the authoritative relational database for VEXSUL.
+
+Prisma is the authoritative ORM/database access layer.
+
+The database package is:
+
+```text
+packages/database/
+```
+
+It owns:
+
+* Prisma schema
+* migrations
+* generated Prisma client
+* database utilities
+* database configuration
+
+The backend consumes the database through the approved database package.
+
+The frontend must never connect directly to PostgreSQL.
+
+The IoT devices must never connect directly to PostgreSQL.
+
+The intended flow is:
+
+```text
+IoT Device
+    ↓
+AWS IoT Core
+    ↓
+NestJS IoT / Telemetry Layer
+    ↓
+Validation
+    ↓
+Prisma
+    ↓
+PostgreSQL
+```
+
+Database structure must follow:
+
+* `DATABASE_ARCHITECTURE_V3.md`
+* `DATABASE_RELATIONSHIPS_V3.md`
+* the authoritative database schema specifications
+
+The backend must not invent independent database structures that contradict those documents.
+
+---
+
+# 6. API architecture
+
+All public application APIs use REST.
+
+The base API prefix is:
+
+```text
+/api/v1
+```
+
+Example:
+
+```text
+GET    /api/v1/equipment
+GET    /api/v1/equipment/:id
+POST   /api/v1/equipment
+PATCH  /api/v1/equipment/:id
+DELETE /api/v1/equipment/:id
+```
+
+The API must support:
+
+* JSON request/response payloads
+* UUID identifiers
+* pagination
+* filtering
+* sorting
+* validation
+* consistent error responses
+* authentication
+* authorization
+* OpenAPI documentation
+
+API contracts should be shared where appropriate through:
+
+```text
+packages/api-contracts/
+```
+
+The frontend must consume backend functionality through the API contract rather than accessing backend internals.
+
+See:
+
+```text
+API_SPECIFICATION_V3.md
+```
+
+for the detailed API contract.
+
+---
+
+# 7. Authentication and authorization
+
+VEXSUL uses:
+
+**JWT access + refresh token authentication**
+
+Authentication and authorization are separate concerns.
+
+Authentication answers:
+
+> Who is this user?
+
+Authorization answers:
+
+> What is this authenticated user allowed to do?
+
+The backend must implement RBAC.
+
+Roles and permissions must be represented according to the database architecture.
+
+Every protected backend operation must pass through the appropriate authorization mechanism.
+
+Examples include:
+
+```text
+User
+  ↓
+Authentication
+  ↓
+JWT validation
+  ↓
+User identity
+  ↓
+Role
+  ↓
+Permission
+  ↓
+Resource access
+```
+
+Critical operations must also generate audit records.
+
+Security-sensitive operations must not rely solely on frontend checks.
+
+Frontend authorization controls are for user experience.
+
+Backend authorization is the actual security boundary.
+
+Detailed authorization rules should remain aligned with the authorization/security documentation.
+
+---
+
+# 8. Redis and BullMQ
+
+Redis is part of the confirmed backend infrastructure.
+
+BullMQ provides background job processing.
+
+Queues should only be introduced where asynchronous processing provides an actual architectural benefit.
+
+Appropriate examples include:
+
+* report generation
+* notification delivery
+* scheduled maintenance reminders
+* document processing
+* large telemetry-processing workloads
+* scheduled analytics processing
+* other genuinely long-running operations
+
+Simple CRUD operations should remain synchronous.
+
+Do not introduce queues simply because BullMQ is available.
+
+The initial architecture should remain operationally simple.
+
+---
+
+# 9. Real-time communication
+
+VEXSUL uses WebSockets for application-level real-time communication.
+
+The intended flow is:
+
+```text
+IoT Device
+    ↓
+AWS IoT Core
+    ↓
+NestJS
+    ↓
+Telemetry / Event Processing
+    ↓
+WebSocket Gateway
+    ↓
+Next.js Dashboard
+```
+
+WebSockets may be used for:
+
+* live telemetry
+* equipment status
+* alerts
+* notifications
+* work-order updates
+* maintenance events
+* operational dashboard updates
+
+The frontend must not connect directly to AWS IoT Core for privileged application data unless a future architecture explicitly authorizes such a pattern.
+
+The NestJS backend remains the application security and business-logic boundary.
+
+---
+
+# 10. AWS IoT Core integration
+
+## 10.1 Authoritative IoT platform
+
+**AWS IoT Core is the authoritative MQTT platform for VEXSUL.**
+
+AWS IoT Core provides secure device connectivity using MQTT/HTTPS and supports device identities, certificates, policies, and message routing.
+
+AWS IoT Core policies control what devices are permitted to do, including MQTT connect, publish, subscribe, and receive operations.
+
+Therefore:
+
+```text
+EMQX
+```
+
+is **not part of the authoritative Phase 4 architecture**.
+
+Do not implement:
+
+```text
+Device → EMQX → NestJS
+```
+
+Implement:
+
+```text
+Device → AWS IoT Core → NestJS / AWS integration layer
+```
+
+---
+
+## 10.2 Device identity
+
+Each physical IoT device should have a unique identity.
+
+The AWS IoT Core architecture supports device Things and X.509 certificates.
+
+The certificate authenticates the device, while AWS IoT policies determine what the device is permitted to do.
+
+VEXSUL's internal device identity must remain aligned with the database model:
+
+```text
+VEXSUL Device
+    ├── device_id
+    ├── device_code
+    ├── equipment_id
+    ├── mac_address
+    └── AWS IoT identity
+```
+
+The exact AWS Thing naming convention must be defined before production device provisioning.
+
+---
+
+## 10.3 MQTT topics
+
+The initial logical topic namespace remains:
+
+```text
+vexsul/telemetry
+vexsul/device/status
+vexsul/device/alerts
+vexsul/simulation
+vexsul/workorders
+vexsul/maintenance
+```
+
+Per-device topic conventions must be finalized before production implementation.
+
+A likely future convention may use:
+
+```text
+vexsul/telemetry/{device_code}
+vexsul/device/{device_code}/status
+vexsul/device/{device_code}/alerts
+```
+
+However, these exact topic structures remain **implementation decisions** and must not be treated as finalized until the IoT implementation phase defines them.
+
+---
+
+# 11. AWS IoT Rules Engine
+
+AWS IoT Core provides a Rules Engine that can inspect MQTT messages and route them to other AWS services.
+
+Rules can filter MQTT topics and execute actions such as sending data to supported AWS services.
+
+VEXSUL may use IoT Rules for workloads such as:
+
+```text
+AWS IoT Core
+      ↓
+IoT Rule
+      ↓
+AWS service / processing target
+```
+
+Examples include:
+
+* telemetry routing
+* event processing
+* notifications
+* data archival
+* analytics pipelines
+* monitoring
+
+The exact AWS target services will be defined in `CLOUD.md` and the implementation architecture.
+
+Do not duplicate the same processing unnecessarily between AWS IoT Rules and NestJS.
+
+The architecture should assign each responsibility to the most appropriate layer.
+
+---
+
+# 12. Telemetry pipeline
+
+The authoritative telemetry pipeline is:
+
+```text
+ESP32 / Physical Device
+        │
+        ▼
+     MQTT
+        │
+        ▼
+ AWS IoT Core
+        │
+        ▼
+ NestJS IoT / Telemetry Layer
+        │
+        ▼
+   Validation
+        │
+        ▼
+ Normalization
+        │
+        ▼
+      Prisma
+        │
+        ▼
+ PostgreSQL
+        │
+        ▼
+ WebSocket Gateway
+        │
+        ▼
+ Next.js Dashboard
+```
+
+For high-volume or specialized workloads, AWS IoT Rules and other AWS services may process or route telemetry without forcing every event through the primary NestJS request path.
+
+This distinction should be preserved as the system scales.
+
+---
+
+# 13. Supported sensors
+
+The initial supported sensor model includes:
+
+* Battery
+* Temperature
+* Humidity
+* Vibration
+* Current
+* Voltage
+* GPS
+* Runtime Hours
+* Speed
+* Load Cell
+
+These must remain aligned with:
+
+```text
+DATABASE_ARCHITECTURE_V3.md
+SIMULATION_ARCHITECTURE_V3.md
+IOT_ARCHITECTURE_V3.md
+```
+
+The simulator must produce telemetry compatible with the eventual physical device telemetry contract.
+
+---
+
+# 14. Supported equipment
+
+The initial VEXSUL equipment model includes:
+
+* Forklifts
+* Generators
+* Conveyors
+* Cranes
+* Industrial vehicles
+* Warehouse assets
+
+Existing frontend/simulation categories may contain additional categories.
+
+Those differences must be reviewed against the authoritative product/database specification before production implementation.
+
+The backend must not arbitrarily remove existing categories simply to match one document.
+
+---
+
+# 15. Security architecture
+
+The backend must enforce security at the server and infrastructure layers.
+
+Required principles include:
+
+* HTTPS/TLS
+* JWT authentication
+* RBAC authorization
+* request validation
+* rate limiting
+* secure password hashing
+* secure secret management
+* audit logging
+* secure file handling
+* input sanitization
+* database access control
+* least-privilege AWS IAM policies
+* least-privilege AWS IoT policies
+* device identity and certificate management
+
+AWS IoT Core requires credentials for connected devices and supports X.509 certificates and policies for device authentication and authorization. Device communication is protected with TLS.
+
+Device policies must be scoped as narrowly as practical.
+
+Avoid broad wildcard permissions in production.
+
+---
+
+# 16. Configuration and secrets
+
+Secrets must never be committed to Git.
+
+Configuration should be environment-driven.
+
+Examples include:
+
+```text
+DATABASE_URL
+REDIS_URL
+JWT_SECRET
+JWT_REFRESH_SECRET
+AWS_REGION
+AWS_IOT_ENDPOINT
+AWS_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY
+```
+
+Where AWS-native identity mechanisms are available, the production environment should prefer IAM roles/workload identity over long-lived static credentials.
+
+Actual production secret storage and deployment configuration belongs in `CLOUD.md`.
+
+`.env.example` may contain variable names and safe placeholders.
+
+Actual credentials must never be committed.
+
+---
+
+# 17. Containerization
+
+Docker remains the standard containerization technology.
+
+The backend should be containerizable independently:
+
+```text
+apps/api
+    ↓
+Docker
+    ↓
+NestJS application
+```
+
+The container architecture must support:
+
+* local development
+* testing
+* CI/CD
+* staging
+* production deployment
+
+The exact AWS compute/deployment service will be defined in `CLOUD.md`.
+
+The backend architecture must remain portable enough that the application is not unnecessarily coupled to one compute service.
+
+---
+
+# 18. Observability
+
+The backend must provide sufficient observability for production operation.
+
+This includes:
+
+* structured application logs
+* request/error logging
+* authentication/security event logging
+* audit logging
+* telemetry processing metrics
+* queue/job monitoring
+* database performance monitoring
+* IoT message/error monitoring
+* health checks
+
+AWS-native monitoring and logging services will be defined in `CLOUD.md`.
+
+Do not create unnecessary custom monitoring infrastructure when managed AWS services provide the required capability.
+
+---
+
+# 19. Error handling
+
+The backend must use consistent error responses.
+
+Errors should distinguish between:
+
+* authentication failures
+* authorization failures
+* validation failures
+* missing resources
+* business-rule violations
+* database failures
+* external service failures
+* IoT communication failures
+* unexpected server errors
+
+Internal implementation details and sensitive infrastructure information must not be exposed to clients.
+
+---
+
+# 20. Business rules
+
+The backend is responsible for enforcing business rules.
+
+Important rules include:
+
+* authorization on protected operations
+* audit logging for critical actions
+* soft deletion where appropriate
+* immutable maintenance history
+* company-level data isolation
+* equipment/device relationship integrity
+* device authorization
+* telemetry validation
+* work-order lifecycle rules
+* maintenance lifecycle rules
+
+Frontend validation must never be considered a substitute for backend validation.
+
+---
+
+# 21. Architecture principles
+
+The backend implementation must follow these principles:
+
+### 21.1 Modular
+
+Keep business domains separated through NestJS modules.
+
+### 21.2 Secure by default
+
+Authentication and authorization must be enforced server-side.
+
+### 21.3 API-first
+
+The backend exposes stable contracts consumed by the frontend.
+
+### 21.4 Database ownership
+
+Only the backend/database layer accesses PostgreSQL.
+
+### 21.5 IoT abstraction
+
+The business application must not become tightly coupled to individual physical devices.
+
+### 21.6 Cloud-aware, not cloud-fragile
+
+AWS is the authoritative cloud platform, but application logic should remain cleanly separated from infrastructure-specific implementation.
+
+### 21.7 Simulation compatibility
+
+Simulated devices must use the same logical telemetry contracts as physical devices wherever practical.
+
+### 21.8 Avoid premature microservices
+
+The initial system should remain a modular NestJS application.
+
+Services should only be separated when scale, reliability, deployment independence, or domain boundaries justify the additional operational complexity.
+
+---
+
+# 22. Phase 4 implementation boundary
+
+Phase 4 is authorized to implement the backend architecture defined in this document.
+
+The implementation order should be deliberate.
+
+Recommended sequence:
+
+```text
+1. NestJS application bootstrap
+        ↓
+2. Configuration system
+        ↓
+3. Prisma/database integration
+        ↓
+4. Authentication
+        ↓
+5. Authorization/RBAC
+        ↓
+6. Core company/user/site/equipment modules
+        ↓
+7. Device management
+        ↓
+8. AWS IoT Core integration
+        ↓
+9. Telemetry ingestion
+        ↓
+10. WebSockets
+        ↓
+11. Maintenance/work orders
+        ↓
+12. Notifications/alerts
+        ↓
+13. Reports/analytics
+        ↓
+14. Simulation integration
+        ↓
+15. Production hardening
+```
+
+The implementation must follow the existing API and database architecture documents rather than inventing incompatible contracts.
+
+---
+
+# 23. What is explicitly NOT part of the current implementation
+
+The following must not be introduced unless explicitly authorized by the project owner:
+
+* FastAPI
+* Python backend
+* SQLAlchemy
+* Alembic
+* EMQX
+* direct device-to-PostgreSQL connections
+* direct frontend-to-PostgreSQL connections
+* unnecessary microservices
+* unnecessary message queues
+* premature distributed infrastructure
+* hard-coded production secrets
+* undocumented AWS resources
+* undocumented alternate MQTT brokers
+
+EMQX is specifically excluded because **AWS IoT Core is now the authoritative IoT platform**.
+
+---
+
+# 24. Superseded FastAPI architecture — historical record
+
+The earlier Architecture V3 volumes documented:
+
+```text
+FastAPI
+Python
+PostgreSQL
+SQLAlchemy
+Alembic
+Redis
+MQTT Broker
+WebSockets
+Docker
+```
+
+That architecture is preserved only for historical traceability.
+
+It is **not** the Phase 4 implementation target.
+
+The authoritative implementation is:
+
+```text
+NestJS
+TypeScript
+PostgreSQL
+Prisma
+Redis
+BullMQ
+WebSockets
+MQTT
+AWS IoT Core
+Docker
+AWS
+```
+
+The historical FastAPI architecture must not be reintroduced into active implementation documents.
+
+---
+
+# 25. EMQX decision history
+
+Earlier versions of the VEXSUL architecture named:
+
+```text
+EMQX
+```
+
+as the MQTT broker.
+
+That decision has now been superseded.
+
+The current authoritative choice is:
+
+```text
+AWS IoT Core
+```
+
+The reason is architectural consolidation: VEXSUL is being designed around AWS as its cloud platform, and AWS IoT Core provides managed MQTT connectivity, device identity, security policies, TLS-secured communication, and rules-based integration with AWS services.
+
+No EMQX deployment should therefore be created during Phase 4.
+
+If the project later requires a self-managed or alternative MQTT broker, that must be treated as a deliberate architecture change rather than introduced implicitly.
+
+---
+
+# 26. Authoritative architecture summary
+
+The current VEXSUL backend architecture is:
+
+```text
+                         ┌─────────────────────┐
+                         │   Next.js Frontend  │
+                         │      apps/web       │
+                         └──────────┬──────────┘
+                                    │
+                              REST / WebSocket
+                                    │
+                                    ▼
+                         ┌─────────────────────┐
+                         │    NestJS Backend   │
+                         │      apps/api       │
+                         └───────┬─────┬───────┘
+                                 │     │
+                       Prisma    │     │ Redis/BullMQ
+                                 │     │
+                                 ▼     ▼
+                         ┌──────────┐ ┌─────────┐
+                         │PostgreSQL│ │  Redis  │
+                         └──────────┘ └─────────┘
+
+
+ Physical Devices
+       │
+       │ MQTT/TLS
+       ▼
+┌─────────────────────┐
+│   AWS IoT Core      │
+│                     │
+│ MQTT + Device       │
+│ Identity + Policies │
+│ + Rules Engine      │
+└──────────┬──────────┘
+           │
+           ▼
+┌─────────────────────┐
+│ NestJS IoT Module   │
+│ + Telemetry Module  │
+└──────────┬──────────┘
+           │
+           ▼
+      PostgreSQL
+           │
+           ▼
+      WebSockets
+           │
+           ▼
+      Next.js
+```
+
+AWS infrastructure surrounding this architecture is defined separately in:
+
+```text
+CLOUD.md
+```
+
+The backend implementation must treat this document as the authoritative backend blueprint for Phase 4.
