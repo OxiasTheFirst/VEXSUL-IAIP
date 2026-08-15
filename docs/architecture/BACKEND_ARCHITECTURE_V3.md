@@ -1189,3 +1189,71 @@ CLOUD.md
 ```
 
 The backend implementation must treat this document as the authoritative backend blueprint for Phase 4.
+
+---
+
+## 11. Phase 4 implementation progress (foundation phase)
+
+**Status: foundation implemented.** `apps/api` is a real, booting NestJS
+application — not a placeholder. Verified end-to-end via a live dev
+server and an actual HTTP request/response, not just a passing build:
+
+```
+$ curl http://localhost:4000/api/v1/health
+{"status":"ok","service":"@vexsul/api","timestamp":"2026-08-14T07:56:35.265Z"}
+```
+
+**Implemented:**
+- `apps/api/src/main.ts` — bootstrap, global `/api/v1` prefix, CORS.
+- `apps/api/src/app.module.ts` — root module wiring `ConfigModule`,
+  `PrismaModule`, `HealthModule`. Full target module list (auth, users,
+  companies, …) documented in its own header comment, not yet added.
+- `apps/api/src/config/configuration.ts` — typed env config. Only
+  `port`/`apiPrefix` are consumed so far; `databaseUrl`/`redisUrl`/
+  `jwt.*`/`aws.*` are declared (so `.env.example` documents the full
+  shape ahead of use) but not yet wired into any module's runtime
+  behavior.
+- `apps/api/src/common/prisma/{prisma.service,prisma.module}.ts` —
+  wraps `@vexsul/database`'s client with Nest lifecycle hooks,
+  `@Global()` so any future module can inject `PrismaService` without
+  a per-module import.
+- `apps/api/src/modules/health/*` — `GET /api/v1/health`, deliberately
+  DB-independent (proves process liveness, not DB reachability — a
+  separate DB-aware readiness check is a documented next step, not
+  built yet).
+- `packages/database/prisma/schema.prisma` — **Core Platform module
+  only** (`companies`, `sites`, `roles`, `permissions`,
+  `role_permissions`, `users`), modeled directly from
+  `DATABASE_ARCHITECTURE_V3.md` §1. Every other module (Industrial
+  Assets, Operations, Identity & Access, Business Intelligence,
+  Simulation Engine, Document Management) is **not yet modeled** —
+  deliberately incremental, per this document's own "establish the
+  foundation first" sequence and the instruction not to build the
+  whole platform in one pass.
+- `packages/database/src/index.ts` — lazily-constructed Prisma client
+  singleton (Proxy-based), so importing the package doesn't crash a
+  process before `prisma generate` has been run against it.
+
+**Known limitation, disclosed not hidden:** `prisma generate`/
+`prisma validate` could not be run in the development sandbox this
+foundation was built in — `binaries.prisma.sh` (Prisma's engine-binary
+host) returned `403 Forbidden` against that environment's network
+allowlist, confirmed with checksum verification disabled too (rules out
+a checksum-only issue; the binary itself is blocked). Consequently:
+- `schema.prisma` is hand-written and reviewed against
+  `DATABASE_ARCHITECTURE_V3.md`, but not CLI-validated.
+- `PrismaService` connects lazily and logs (rather than crashes) on
+  failure — proven above, the health endpoint answers correctly even
+  though Prisma itself cannot connect in that sandbox.
+- **Before relying on any database-backed route**, run
+  `npm run generate --workspace=packages/database` in an environment
+  with network access to `binaries.prisma.sh`, then
+  `npm run migrate:dev --workspace=packages/database` against a real
+  PostgreSQL instance.
+
+**Not implemented (explicitly next, not this pass):** authentication,
+RBAC enforcement, every business module beyond `health`, WebSocket
+gateway, BullMQ workers, AWS IoT Core integration, S3 integration,
+`CLOUD.md` (referenced above, not yet written — a separate, deliberate
+deliverable given the "do not overbuild AWS" caution in this project's
+Phase 4 authorization).

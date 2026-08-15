@@ -8,8 +8,11 @@
 
 NestJS backend implementation: modules, controllers, services, DTOs,
 guards, business logic. **The framework decision is resolved (NestJS)
-— `apps/api` itself is still empty.** Implementation has not started;
-this agent's job is to build it, module by module, once instructed to.
+and a foundation now exists** — `main.ts`, `app.module.ts`, config,
+`PrismaModule`/`PrismaService`, and a real `health` module (verified
+live). Every business module (auth, users, companies, equipment, work
+orders, …) is still unbuilt — this agent's job is to add them one at a
+time, following the pattern already established in `modules/health/`.
 
 ## Authoritative stack (resolved — see BACKEND_ARCHITECTURE_V3.md)
 
@@ -70,12 +73,17 @@ historical traceability in
 5. Update [`MIGRATION_PROGRESS.md`](../../docs/migration/MIGRATION_PROGRESS.md)
    and [`DEVELOPMENT_STATE.md`](../../docs/DEVELOPMENT_STATE.md) as work lands.
 
-## Before starting any implementation
+## Before adding a new module
 
-Confirm with whoever is directing the work that Phase 4 has actually
-been authorized to begin — resolving the framework conflict (done) is
-not the same as authorization to start writing NestJS modules. If in
-doubt, check [`DEVELOPMENT_STATE.md`](../../docs/DEVELOPMENT_STATE.md)'s
-"Current phase" field before creating any file under `apps/api/src/`.
+Phase 4 is authorized and a foundation exists (`apps/api/src/main.ts`,
+`app.module.ts`, `config/`, `common/prisma/`, `modules/health/`) — see
+[`../../docs/architecture/BACKEND_ARCHITECTURE_V3.md` §11](../../docs/architecture/BACKEND_ARCHITECTURE_V3.md#11-phase-4-implementation-progress-foundation-phase)
+for exactly what's built. Before adding the next module, confirm
+[`DEVELOPMENT_STATE.md`](../../docs/DEVELOPMENT_STATE.md)'s "Next step"
+still points to it — priorities may have shifted since this file was
+last read. Also confirm `prisma generate` has actually been run
+successfully in your environment (it could not be run in the sandbox
+this foundation was built in — see that same document's "Known
+issues") before building anything that queries the database.
 
 Follow [`CLAUDE.md`](../../CLAUDE.md) in all cases.

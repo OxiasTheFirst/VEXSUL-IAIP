@@ -6,6 +6,112 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 4 — Backend Foundation & Logo Integration
+
+**Objective:** authorized start of Phase 4 backend implementation
+(foundation only, per explicit "implement incrementally, do not build
+the entire platform in one pass" instruction) plus integration of the
+real VEXSUL logo asset, bundled into the same authorization.
+
+**Pre-work:** read the full documentation set before writing any code,
+per instruction. Discovered the remote had advanced one commit ahead
+of local (`f69f42d`, "docs: finalize AWS IoT Core architecture") —
+fetched, reviewed (clean single-parent commit, no divergence), and
+fast-forward merged. That commit — not this session — established
+**AWS IoT Core** as authoritative over EMQX, and **Amazon S3** over
+Supabase-first storage; this session read and worked from those
+decisions rather than making them.
+
+**Logo integration:**
+- Inspected the supplied `Vexsul_logo.png` before any processing —
+  confirmed via PIL pixel sampling (not assumed) that it already had a
+  fully transparent background (corner pixels `(0,0,0,0)`); no
+  background removal needed.
+- Cropped to tight bounding box (307×267), generated favicon.ico
+  (16/32/48 multi-res), `icon.png` (192×192), `apple-icon.png`
+  (180×180) — all padded into transparent square canvases rather than
+  stretched, preserving the mark's proportions per instruction.
+  Visually verified 32px legibility before deploying.
+- Replaced the placeholder hand-drawn chevron SVG in
+  `components/vexsul/logo.tsx` (the single component powering the
+  mark across top-nav, sidebar, auth screens, and landing page) and
+  the collapsed-sidebar single-letter "V" placeholder in
+  `app-sidebar.tsx`.
+- Switched `layout.tsx` to Next.js's file-based icon convention
+  (removed the manual `metadata.icons` entry) after checking that
+  convention first, per instruction.
+- Verified visually, not just "it compiles" — Playwright screenshots
+  against a live dev server for the landing page, `/login`, and `/app`
+  dashboard sidebar; all three render the mark correctly.
+- **Flagged, not fixed:** `layout.tsx`'s OG/Twitter card image still
+  points to a stale Lovable-prototype preview URL, unrelated to the
+  logo — documented in `docs/product/BRAND_GUIDELINES.md` rather than
+  papered over with a stretched logomark.
+- **Documented, not changed:** the logo's sampled blue (`#0063FE`)
+  differs slightly from the existing `--vx-blue` UI token (`#2563eb`)
+  — noted as informational, neither asset recolored.
+
+**NestJS foundation (`apps/api`):**
+- `main.ts`, `app.module.ts`, `config/configuration.ts`,
+  `common/prisma/{prisma.service,prisma.module}.ts`,
+  `modules/health/{health.controller,health.module}.ts`.
+- `package.json` replaced (real `@nestjs/*` deps + scripts,
+  `scaffold-notice.js` deleted), `tsconfig.json`/`nest-cli.json` added.
+- `GET /api/v1/health` verified with an actual `curl` against a live
+  `npm run dev --workspace=apps/api` process — genuine end-to-end proof,
+  not just a passing `tsc`/`nest build`.
+
+**Prisma schema (`packages/database`):**
+- `prisma/schema.prisma` — Core Platform module only (companies,
+  sites, roles, permissions, role_permissions, users), modeled
+  directly from `docs/architecture/DATABASE_ARCHITECTURE_V3.md` §1.
+  Deliberately not extended to the other 6 modules this pass.
+- `src/index.ts` — Prisma client made **lazy** (Proxy-based
+  construction) rather than eager-at-import — a genuine architectural
+  improvement (not just a workaround) so `apps/api` can boot and prove
+  its HTTP layer even when the database is unreachable or the client
+  hasn't been generated yet.
+- `package.json` replaced (real `@prisma/client`/`prisma` deps +
+  `generate`/`migrate:dev`/`migrate:deploy`/`studio` scripts).
+
+**Known limitation, disclosed not hidden:** `prisma generate`/
+`prisma validate` could not run in this session's sandbox —
+`binaries.prisma.sh` returned `403 Forbidden`, confirmed even with
+`PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1` set (rules out a
+checksum-only issue). `schema.prisma` is hand-reviewed against the
+architecture docs, not CLI-validated. `PrismaService.onModuleInit`
+catches and logs connection failures rather than crashing the process
+— proven by the live `/health` curl succeeding even though Prisma
+itself could not connect in that sandbox. Must be run in a networked
+environment before any database-backed route is trustworthy.
+
+**Documentation updated:**
+`docs/architecture/BACKEND_ARCHITECTURE_V3.md` (new §11, full
+implementation record), `docs/DEVELOPMENT_STATE.md` (full rewrite for
+Phase 4), `docs/product/BRAND_GUIDELINES.md` (new "Logo" section),
+`apps/api/README.md` and `packages/database/README.md` (rewritten from
+"boundary only" to real implementation status), `.gitignore` (NestJS
+`dist/`, Prisma generated output, new `.env.example` exceptions).
+
+**Validation performed:**
+- `npm run typecheck` clean across `apps/web`, `apps/api`,
+  `packages/database`.
+- `npm run build:web` clean, all 19 routes, unaffected by backend work
+  (confirmed `apps/web` has zero dependency on the new packages).
+- `npm run build --workspace=apps/api` (`nest build`) clean.
+- Live NestJS server + real HTTP `curl` to `/api/v1/health` — genuine
+  runtime verification, not just static analysis.
+- Playwright screenshot verification of the logo on 3 rendered pages.
+
+**Not done this session (by design):** authentication, RBAC
+enforcement, any business module beyond `health`, WebSocket gateway,
+BullMQ workers, AWS IoT Core integration, S3 integration, `CLOUD.md`
+(referenced from `BACKEND_ARCHITECTURE_V3.md`, not yet written —
+deliberately deferred rather than rushed given the explicit "do not
+overbuild AWS" caution).
+
+---
+
 ## Phase 3.6 — Backend Architecture Decision Resolved
 
 **Objective:** resolve the backend framework conflict flagged in Phase

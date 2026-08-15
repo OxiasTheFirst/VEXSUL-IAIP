@@ -4,11 +4,25 @@ Tracks the Next.js migration of VEXSUL from the Lovable/TanStack Start
 prototype (`vexsul-industrial-intelligence-cloud-platform`) into this
 repository, against the plan in [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md).
 
-Last updated: end of Phase 3.6 (backend architecture decision
-resolved). Frontend migration status (Phase 2): **all 18 source routes
-ported, building, and functionally wired** — located at `apps/web/`
-since Phase 3.5. Remaining work is listed under
+Last updated: end of Phase 4 foundation (NestJS + Prisma bootstrap,
+logo integration). Frontend migration status (Phase 2): **all 18
+source routes ported, building, and functionally wired** — located at
+`apps/web/` since Phase 3.5, unaffected by Phase 4 backend work except
+for the logo/icon swap. Remaining work is listed under
 [Outstanding](#outstanding) below.
+
+## Phase 4 update (backend foundation + logo integration)
+
+Backend implementation has begun: `apps/api` is a real, booting NestJS
+app (`GET /api/v1/health` verified live), `packages/database` has a
+Prisma schema for the Core Platform module. Business modules, auth,
+and AWS IoT Core/S3 integration are not started. The real VEXSUL logo
+replaced the placeholder mark across the frontend. This is the first
+Phase 4 entry — everything before this section remains the Phase 1–3.6
+record for the **frontend migration and documentation phases**, not
+backend work. Full detail:
+[`../../CHANGELOG.md`](../../CHANGELOG.md) "Phase 4" and
+[`../DEVELOPMENT_STATE.md`](../DEVELOPMENT_STATE.md).
 
 ## Phase 3.6 update (backend architecture decision resolved)
 

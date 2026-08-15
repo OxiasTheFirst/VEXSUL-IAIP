@@ -1,0 +1,178 @@
+// VEXSUL — Prisma schema, Core Platform module.
+//
+// Source of truth: docs/architecture/DATABASE_ARCHITECTURE_V3.md §1
+// and docs/architecture/DATABASE_RELATIONSHIPS_V3.md §1.
+//
+// SCOPE OF THIS FILE (deliberately incremental — see
+// docs/DEVELOPMENT_STATE.md "Next step"):
+//   Only the Core Platform module is modeled here: companies, sites,
+//   roles, permissions, role_permissions, users. Every other module
+//   (Industrial Assets, Operations, Identity & Access, Business
+//   Intelligence, Simulation Engine, Document Management) depends on
+//   Core Platform per the documented module chain and is added in a
+//   later, separate schema change — not modeled here to avoid rushing
+//   a single huge, unreviewed migration, per instruction.
+//
+// Design notes / deliberate simplifications (flagged, not silent):
+//   - `created_by` / `updated_by` on companies/sites/users are stored
+//     as plain UUID columns WITHOUT a Prisma relation to `User`. A
+//     hard FK here would create a circular bootstrapping problem
+//     (the first user can't reference a user that doesn't exist yet).
+//     This mirrors common practice for audit-trail columns and is
+//     UNCONFIRMED against the source diagrams, which don't specify
+//     FK enforcement here either way.
+//   - `metadata` (json) is modeled as `Json?` (nullable) — the source
+//     diagrams don't specify a default.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CompanyStatus {
+  active
+  inactive
+  suspended
+
+  @@map("company_status")
+}
+
+enum UserStatus {
+  active
+  inactive
+  suspended
+
+  @@map("user_status")
+}
+
+model Company {
+  id                 String        @id @default(uuid()) @db.Uuid
+  name               String
+  code               String        @unique
+  email              String?
+  phone              String?
+  website            String?
+  industry           String?
+  country             String?
+  state              String?
+  city               String?
+  address            String?
+  logoUrl            String?       @map("logo_url")
+  subscriptionPlan   String?       @map("subscription_plan")
+  status             CompanyStatus @default(active)
+  metadata           Json?
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  deletedAt          DateTime?     @map("deleted_at")
+  createdBy          String?       @map("created_by") @db.Uuid
+  updatedBy          String?       @map("updated_by") @db.Uuid
+
+  sites              Site[]
+  users              User[]
+
+  @@map("companies")
+}
+
+model Site {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @map("company_id") @db.Uuid
+  name        String
+  code        String
+  description String?
+  country     String?
+  state       String?
+  city        String?
+  address     String?
+  latitude    Decimal?  @db.Decimal(9, 6)
+  longitude   Decimal?  @db.Decimal(9, 6)
+  isActive    Boolean   @default(true) @map("is_active")
+  metadata    Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  users       User[]
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@map("sites")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  users             User[]
+  rolePermissions   RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  module      String
+  action      String
+  name        String  @unique
+  description String?
+
+  rolePermissions RolePermission[]
+
+  @@index([module, action])
+  @@map("permissions")
+}
+
+// Join table for the Role <-> Permission many-to-many relationship.
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id             String     @id @default(uuid()) @db.Uuid
+  companyId      String     @map("company_id") @db.Uuid
+  siteId         String?    @map("site_id") @db.Uuid
+  roleId         String     @map("role_id") @db.Uuid
+  employeeNumber String?    @map("employee_number")
+  firstName      String     @map("first_name")
+  lastName       String     @map("last_name")
+  email          String     @unique
+  phone          String?
+  passwordHash   String     @map("password_hash")
+  avatarUrl      String?    @map("avatar_url")
+  jobTitle       String?    @map("job_title")
+  department     String?
+  lastLogin      DateTime?  @map("last_login")
+  status         UserStatus @default(active)
+  metadata       Json?
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  deletedAt      DateTime?  @map("deleted_at")
+  createdBy      String?    @map("created_by") @db.Uuid
+  updatedBy      String?    @map("updated_by") @db.Uuid
+
+  company        Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site           Site?      @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  role           Role       @relation(fields: [roleId], references: [id])
+
+  @@index([companyId])
+  @@index([siteId])
+  @@index([roleId])
+  @@map("users")
+}

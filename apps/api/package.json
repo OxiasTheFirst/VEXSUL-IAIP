@@ -1,10 +1,30 @@
 {
   "name": "@vexsul/api",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "VEXSUL backend — architectural boundary only, not yet implemented. See README.md in this directory and docs/architecture/BACKEND_ARCHITECTURE_V3.md before writing any code here.",
+  "description": "VEXSUL backend — NestJS. Foundation module (config + health) implemented; business modules pending. See README.md and docs/architecture/BACKEND_ARCHITECTURE_V3.md.",
   "scripts": {
-    "dev": "node scaffold-notice.js",
-    "build": "node scaffold-notice.js"
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.ts\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^10.4.15",
+    "@nestjs/config": "^3.3.0",
+    "@nestjs/core": "^10.4.15",
+    "@nestjs/platform-express": "^10.4.15",
+    "@vexsul/database": "*",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.4.9",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22",
+    "eslint": "^9",
+    "typescript": "^5"
   }
 }

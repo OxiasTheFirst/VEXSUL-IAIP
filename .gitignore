@@ -9,11 +9,20 @@ apps/web/next-env.d.ts
 out
 build
 
+# NestJS (apps/api)
+apps/api/dist
+
+# Prisma generated client (packages/database) — regenerated via
+# `npm run generate --workspace=packages/database`, never committed
+packages/database/generated
+
 # Env — never commit real secrets
 .env
 .env*.local
 !.env.example
 !apps/web/.env.example
+!apps/api/.env.example
+!packages/database/.env.example
 
 # Misc
 .DS_Store
