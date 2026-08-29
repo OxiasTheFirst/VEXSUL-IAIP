@@ -37,7 +37,7 @@ export default function Home() {
             </div>
             <h1 className="mt-6 text-4xl font-semibold tracking-tight text-foreground md:text-6xl">
               The industrial intelligence cloud<br />
-              powering <span className="text-[color:var(--gold)]">Africa's</span> heavy operations.
+              powering <span className="text-[color:var(--gold)]">Africa&apos;s</span> heavy operations.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
               VEXSUL unifies asset registries, work orders, technicians and IoT telemetry into a single control plane —

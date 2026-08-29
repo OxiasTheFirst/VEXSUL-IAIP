@@ -1,0 +1,8 @@
+{
+  "name": "VEXSUL — Industrial Intelligence Cloud",
+  "description": "The industrial intelligence cloud used to manage assets, technicians, maintenance and IoT-connected equipment across every plant and branch.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
