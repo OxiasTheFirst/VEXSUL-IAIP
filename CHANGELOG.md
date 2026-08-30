@@ -6,6 +6,20 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 4, Step 8 — Devices Module Implementation
+
+**Objective:** Implement the Devices module backend (database models, NestJS API) and frontend integration.
+
+**Changes:**
+- Extended the `Device` Prisma model with `companyId` and `siteId` to enforce tenant isolation, and relations to `Equipment` and `DeviceType`.
+- Implemented the backend Devices module (`DevicesModule`, `DevicesController`, `DevicesService`) and DTOs (`CreateDeviceDto`, `UpdateDeviceDto`, `QueryDeviceDto`, `DeviceResponse`).
+- Registered `DevicesModule` in `app.module.ts`.
+- Created a `device-service.ts` frontend integration layer.
+- Connected the Next.js `devices/page.tsx` directly to the NestJS backend via `deviceService`.
+
+**Verification:**
+- Validated via `npm run typecheck`, `npm run build:web`, and `npm run build --workspace=apps/api`. No typing or interface regressions introduced.
+
 ## Phase 4.2 — Frontend Equipment Integration
 
 **Objective:** Connect the existing frontend Equipment/Asset Management experience (`/app/assets`) to the real NestJS backend API.

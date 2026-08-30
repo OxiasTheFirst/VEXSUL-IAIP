@@ -116,6 +116,7 @@ model Company {
   sites              Site[]
   users              User[]
   equipment          Equipment[]
+  devices            Device[]
 
   @@map("companies")
 }
@@ -143,6 +144,7 @@ model Site {
   company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   users       User[]
   equipment   Equipment[]
+  devices     Device[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -314,6 +316,8 @@ model DeviceType {
 
 model Device {
   id              String        @id @default(uuid()) @db.Uuid
+  companyId       String        @map("company_id") @db.Uuid
+  siteId          String?       @map("site_id") @db.Uuid
   equipmentId     String?       @map("equipment_id") @db.Uuid
   deviceTypeId    String        @map("device_type_id") @db.Uuid
   deviceName      String        @map("device_name")
@@ -329,10 +333,14 @@ model Device {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site            Site?         @relation(fields: [siteId], references: [id], onDelete: SetNull)
   equipment       Equipment?    @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
   deviceType      DeviceType    @relation(fields: [deviceTypeId], references: [id])
   telemetry       Telemetry[]
 
+  @@index([companyId])
+  @@index([siteId])
   @@index([equipmentId])
   @@index([deviceTypeId])
   @@index([status])

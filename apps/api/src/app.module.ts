@@ -7,6 +7,7 @@ import { EquipmentModule } from "./modules/equipment/equipment.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { UsersModule } from "./modules/users/users.module";
 import { RolesModule } from "./modules/roles/roles.module";
+import { DevicesModule } from "./modules/devices/devices.module";
 
 /**
  * Module boundary list — see docs/architecture/BACKEND_ARCHITECTURE_V3.md
@@ -25,6 +26,7 @@ import { RolesModule } from "./modules/roles/roles.module";
     AuthModule,
     UsersModule,
     RolesModule,
+    DevicesModule,
   ],
 })
 export class AppModule {}

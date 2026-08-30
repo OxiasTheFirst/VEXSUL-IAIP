@@ -78,7 +78,8 @@ Scope implemented:
   3. Extended Prisma schema with all 7 Industrial Assets models and 4 enums; validated via Prisma CLI.
   4. Implemented NestJS Equipment module (`EquipmentModule`, `EquipmentController`, `EquipmentCategoriesController`, `EquipmentService`, DTOs) according to `API_SPECIFICATION_V3.md` and `BACKEND_ARCHITECTURE_V3.md`.
   5. Verified live routing, compilation, and monorepo typecheck.
-  6. **Phase 4.2 Frontend Integration**: successfully connected the Next.js `equipment-service` to the NestJS API, mapping DTOs correctly and replacing the static array length fallback. The frontend now correctly respects the true empty state from the database.
+  6. **Phase 4.2 Frontend Integration**: successfully connected the Next.js `equipment-service` to the NestJS API.
+  7. **Phase 4, Step 8 Devices**: Implemented NestJS Devices module (`DevicesModule`, `DevicesController`, `DevicesService`, DTOs). Extended Prisma schema with `companyId` and `siteId` on Device. Integrated the frontend `devices/page.tsx` with the new `device-service`.
 
 ## Known issues
 
@@ -160,8 +161,8 @@ Scope implemented:
 
 ## Next step
 
-1. **Next Implementation Step: Phase 4, Step 8 — Devices**: The authoritative V3 architecture sequence defines Devices as the immediate next step after Equipment / Assets. *(Note: A previous version of this document incorrectly recommended Maintenance & Work Orders as the immediate next step, but that is Step 9 and must follow Devices).*
-2. **`CLOUD.md`** — a deliberate, separate pass on AWS service selection, keeping the "simple enough to build now, professional enough to scale later" principle in mind.
+1. **Next Implementation Step: Phase 4, Step 9 - Maintenance / Work Orders**: The authoritative V3 architecture sequence defines Maintenance / Work Orders as the immediate next step after Devices.
+2. **`CLOUD.md`** - a deliberate, separate pass on AWS service selection, keeping the "simple enough to build now, professional enough to scale later" principle in mind.
 3. **IoT Core Integration**: Begin laying the foundation for MQTT device telemetry ingestion.
 
 ## AI Handover Protocol — read this every time

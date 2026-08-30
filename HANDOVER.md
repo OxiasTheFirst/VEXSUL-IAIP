@@ -24,12 +24,13 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
   - Phase 4: Identity & Access Management (Auth + RBAC) Backend
   - Phase 4: Industrial Assets Backend Implementation
   - Phase 4.2: Frontend Equipment Integration
-- **Current phase**: Transitioning to the Devices module backend (Phase 4, Step 8).
+- **Current phase**: Transitioning to the Maintenance / Work Orders module backend (Phase 4, Step 9).
 - **In-progress work**: None (Clean breakpoint reached).
-- **Remaining phases**: Devices, Maintenance Backend, AWS IoT Core / MQTT integration, S3 Integration, Simulation integration.
+- **Remaining phases**: Maintenance Backend, AWS IoT Core / MQTT integration, S3 Integration, Simulation integration.
 
 ## Recent Changes
-- `apps/web/src/lib/services/equipment-service.ts`: Connected the frontend `/app/assets` equipment list and categories selector to the real NestJS backend (`/api/v1/equipment`). Accurately handles the empty database state by trusting the API's empty array rather than failing back to local mocks.
+- `apps/web/src/app/app/devices/page.tsx`: Connected the frontend `/app/devices` list and provisioning flow to the real NestJS backend (`/api/v1/devices`).
+- `apps/api/src/modules/devices/`: Implemented NestJS Devices module with schema enforcement for tenant isolation.
 
 ## Database
 - **Database technology**: PostgreSQL.
@@ -72,20 +73,19 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
 - **Lint warnings**: Pre-existing lint warnings in the frontend remain unresolved. **Does not block.**
 
 ## Next Steps
-1. **Next Implementation Step: Phase 4, Step 8 — Devices**: The authoritative V3 architecture sequence defines Devices as the immediate next step after Equipment / Assets.
-2. **Maintenance / Work Orders (Phase 4, Step 9)**: This module must NOT be started before Devices.
-3. **`CLOUD.md`** — a deliberate, separate pass on AWS service selection.
-4. **IoT Core Integration**: Begin laying the foundation for MQTT device telemetry ingestion.
+1. **Next Implementation Step: Phase 4, Step 9 - Maintenance / Work Orders**: The authoritative V3 architecture sequence defines Maintenance / Work Orders as the immediate next step after Devices.
+2. **`CLOUD.md`** - a deliberate, separate pass on AWS service selection.
+3. **IoT Core Integration**: Begin laying the foundation for MQTT device telemetry ingestion.
 
 ---
 
 ## NEXT AGENT / DEVELOPER INSTRUCTION
 
-**1. Current phase:** The repository is currently at Phase 4, Step 7 (Equipment / Assets) and the next implementation task is Phase 4, Step 8 (Devices).
-**2. Last completed task:** Phase 4.2 Frontend Integration (wiring the Equipment frontend to the NestJS backend).
-**3. What is already verified:** The NestJS backend compiles, Next.js frontend builds cleanly, and TypeScript checks pass across the monorepo. Authentication is already implemented and verified. Users / Companies / RBAC are already implemented. Equipment / Assets integration is already completed.
+**1. Current phase:** The repository is currently at Phase 4, Step 8 (Devices) and the next implementation task is Phase 4, Step 9 (Maintenance / Work Orders).
+**2. Last completed task:** Phase 4, Step 8 Devices Module (backend and frontend integration).
+**3. What is already verified:** The NestJS backend compiles, Next.js frontend builds cleanly, and TypeScript checks pass across the monorepo. Authentication, Users/Companies/RBAC, Equipment/Assets, and Devices are implemented and verified.
 **4. What must NOT be changed:** Do NOT rewrite the Authentication architecture. Do NOT rebuild the `authStore`. Do NOT introduce a new backend framework (NestJS is authoritative). Do NOT delete mock data without verifying it is safe to remove the fallback.
-**5. The next recommended task:** Phase 4, Step 8 (Devices). The next agent should begin by studying the existing Devices requirements in the V3 architecture documentation before writing code. Maintenance / Work Orders must NOT be started before Devices.
-**6. Files/modules likely involved:** `packages/database/prisma/schema.prisma`, `apps/api/src/modules/devices/`
+**5. The next recommended task:** Phase 4, Step 9 (Maintenance / Work Orders). The next agent should begin by studying the existing Maintenance requirements in the V3 architecture documentation before writing code. 
+**6. Files/modules likely involved:** `packages/database/prisma/schema.prisma`, `apps/api/src/modules/maintenance/`
 **7. Tests that must be run:** `npm run typecheck`, `npm run build --workspace=apps/api`.
 **8. Documentation that must be updated afterward:** `docs/DEVELOPMENT_STATE.md`, `CHANGELOG.md`, and this `HANDOVER.md` file.
