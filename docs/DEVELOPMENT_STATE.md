@@ -9,70 +9,73 @@ before trusting it blindly, per the Continuation Rule below.
 
 ## Current phase
 
-**Phase 4: Backend Implementation — foundation complete, business
-modules not started.** Authorized this session. Scope so far: NestJS
-bootstrap (`apps/api`) + Prisma schema for the Core Platform module
-only (`packages/database`) + real VEXSUL logo integration (`apps/web`,
-unrelated to the backend work, bundled into the same authorization).
-Auth, RBAC enforcement, every business module beyond a health check,
-WebSockets, BullMQ, and AWS IoT Core/S3 integration are **not
-started** — deliberately, per this project's own "establish the
-foundation first, incrementally" instruction.
+**Phase 4: Backend Implementation — Identity & Access Management (Authentication + RBAC) Milestone Complete.**
+Scope implemented:
+- **Core Platform & Industrial Assets Database Schema (`packages/database/prisma/schema.prisma`)**:
+  - Core Platform models: `companies`, `sites`, `roles`, `permissions`, `role_permissions`, `users`
+  - Industrial Assets models: `equipment_categories`, `equipment`, `equipment_passports`, `device_types`, `devices`, `telemetry`, `sensor_readings`
+  - Industrial Assets enums: `equipment_status`, `equipment_health`, `device_status`, `communication_protocol`
+  - Core Platform enums: `company_status`, `user_status`
+- **Authentication & RBAC NestJS Modules (`apps/api/src/modules/auth/`, `users/`, `roles/`)**:
+  - `AuthModule`: `login`, `register`, `refresh`, `otp/verify`, `me`, `logout`
+  - `UsersModule`: `GET /users`, `GET /users/:id`, `POST /users` (invite/create)
+  - `RolesModule`: `GET /roles`, `GET /permissions`
+  - Security Infrastructure: `JwtUtil` (HS256), `PasswordUtil` (PBKDF2 SHA-512), `JwtAuthGuard`, `PermissionsGuard`, `@RequirePermissions`, `@CurrentUser`, `@Public`
+- **Equipment NestJS Module (`apps/api/src/modules/equipment/`)**:
+  - `EquipmentModule` registered in `AppModule`
+  - `EquipmentController`: `GET /api/v1/equipment` (with filtering and pagination), `GET /api/v1/equipment/:id`, `POST /api/v1/equipment`
+  - `EquipmentCategoriesController`: `GET /api/v1/equipment-categories`
+  - `EquipmentService`: database querying, mapping, relationship aggregation, exception handling
+  - DTOs: `CreateEquipmentDto`, `QueryEquipmentDto`, `EquipmentResponse`, `EquipmentCategoryResponse`
+- **Foundation & Infrastructure**:
+  - NestJS bootstrap with `/api/v1` prefix, ConfigModule, lazy PrismaService, Health check (`GET /api/v1/health`)
+  - VEXSUL branding & logo integration in `apps/web`
+
+**Strictly Not Started / Protected**:
+- AWS IoT Core ingestion & MQTT pipeline
+- NestJS WebSockets gateway
+- Redis & BullMQ workers
+- Amazon S3 document storage integration
+- Reports & analytics backend
+- Maintenance, Work Orders, Inspections backend modules
 
 ## Current status
 
-- **`apps/web`** — unchanged functionally; only the logo/icon assets
-  and two component files changed. Still fully mock-data-backed.
-- **`apps/api`** — a real, booting NestJS application. Verified live
-  via `curl http://localhost:4000/api/v1/health` against an actual
-  running dev server (not just a passing build) — see
-  [`architecture/BACKEND_ARCHITECTURE_V3.md` §11](architecture/BACKEND_ARCHITECTURE_V3.md#11-phase-4-implementation-progress-foundation-phase)
-  for the full record. Config module, Prisma wiring, and one real
-  endpoint exist; no business modules yet.
-- **`packages/database`** — Prisma schema written for Core Platform
-  (companies/sites/roles/permissions/role_permissions/users) only.
-  **Not CLI-validated** — `prisma generate` could not run in this
-  session's sandbox (network-blocked, see "Known issues"). Must be run
-  in a networked environment before this is trustworthy beyond a hand
-  review.
-- **`apps/simulation`, `packages/{shared,api-contracts,config,ui}`,
-  `infrastructure/`** — unchanged, still empty/scaffold as of Phase
-  3.5.
+- **`apps/web`** — fully functional Next.js 16 App Router frontend with real VEXSUL branding, running on port 3000.
+- **`apps/api`** — real, booting NestJS application. Verified live routes:
+  - `GET /api/v1/health` -> HTTP 200 `{"status":"ok",...}`
+  - `POST /api/v1/auth/login` -> active
+  - `POST /api/v1/auth/register` -> active
+  - `POST /api/v1/auth/refresh` -> active
+  - `POST /api/v1/auth/otp/verify` -> active
+  - `GET /api/v1/auth/me` -> active (JWT protected)
+  - `POST /api/v1/auth/logout` -> active (JWT protected)
+  - `GET /api/v1/users` -> active (RBAC: `user.read`)
+  - `GET /api/v1/users/:id` -> active (RBAC: `user.read`)
+  - `POST /api/v1/users` -> active (RBAC: `user.write`)
+  - `GET /api/v1/roles` -> active (RBAC: `user.read`)
+  - `GET /api/v1/permissions` -> active (RBAC: `user.read`)
+  - `GET /api/v1/equipment` -> mapped and active
+  - `GET /api/v1/equipment/:id` -> mapped and active
+  - `POST /api/v1/equipment` -> mapped and active
+  - `GET /api/v1/equipment-categories` -> mapped and active
+- **`packages/database`** — Prisma schema updated with all Core Platform and Industrial Assets models and enums.
+- **`packages/api-contracts` & `packages/shared`** — shared types and contracts intact.
+- **`apps/simulation` & `infrastructure/`** — scaffolding intact.
 
 ## Completed work (cumulative, all phases)
 
 - **Phase 1:** Migration assessment.
 - **Phase 2:** All 18 source routes migrated to Next.js 16 App Router.
 - **Phase 3:** Full `docs/` tree, `CLAUDE.md`, 10 agent files.
-- **Phase 3.5:** Monorepo restructuring (`apps/*`, `packages/*`,
-  `infrastructure/*`).
+- **Phase 3.5:** Monorepo restructuring (`apps/*`, `packages/*`, `infrastructure/*`).
 - **Phase 3.6:** Backend framework conflict resolved — NestJS.
-- **Phase 4, this session:**
-  1. **Read and verified the full documentation set** before writing
-     any code, including pulling and reviewing a remote commit
-     (`f69f42d`, "docs: finalize AWS IoT Core architecture") that had
-     landed on `origin/main` ahead of local — fast-forward merge, no
-     divergence, no conflict. That commit is what established **AWS
-     IoT Core** (superseding EMQX) and **Amazon S3** (superseding
-     Supabase-first) as authoritative — both already reflected in
-     `BACKEND_ARCHITECTURE_V3.md`/`IOT_ARCHITECTURE_V3.md` before this
-     session started; this session did not need to make either call.
-  2. **VEXSUL logo integrated** — inspected the supplied asset (already
-     transparent, no background removal needed, confirmed via pixel
-     sampling), replaced the placeholder chevron SVG in
-     `components/vexsul/logo.tsx`, generated favicon/app-icon assets
-     at multiple sizes (padded into transparent squares, never
-     stretched), updated the collapsed-sidebar single-letter
-     placeholder, switched to Next.js's file-based icon convention.
-     Visually verified via Playwright screenshots against a live dev
-     server on 3 surfaces (landing page, login, dashboard sidebar).
-  3. **NestJS foundation bootstrapped** in `apps/api` — see
-     [`architecture/BACKEND_ARCHITECTURE_V3.md` §11](architecture/BACKEND_ARCHITECTURE_V3.md#11-phase-4-implementation-progress-foundation-phase)
-     for the full file-by-file record.
-  4. **Prisma schema written** for the Core Platform module in
-     `packages/database`, modeled directly from
-     `DATABASE_ARCHITECTURE_V3.md` §1 — deliberately not extended to
-     the other 6 modules in this pass.
+- **Phase 4 (Foundation & Industrial Assets):**
+  1. Bootstrapped NestJS backend (`apps/api`) with configuration, lazy Prisma service, health check.
+  2. Integrated authoritative VEXSUL logo assets across `apps/web`.
+  3. Extended Prisma schema with all 7 Industrial Assets models and 4 enums; validated via Prisma CLI.
+  4. Implemented NestJS Equipment module (`EquipmentModule`, `EquipmentController`, `EquipmentCategoriesController`, `EquipmentService`, DTOs) according to `API_SPECIFICATION_V3.md` and `BACKEND_ARCHITECTURE_V3.md`.
+  5. Verified live routing, compilation, and monorepo typecheck.
 
 ## Known issues
 

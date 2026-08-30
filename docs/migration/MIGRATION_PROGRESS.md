@@ -4,12 +4,26 @@ Tracks the Next.js migration of VEXSUL from the Lovable/TanStack Start
 prototype (`vexsul-industrial-intelligence-cloud-platform`) into this
 repository, against the plan in [`MIGRATION_PLAN.md`](MIGRATION_PLAN.md).
 
-Last updated: end of Phase 4 foundation (NestJS + Prisma bootstrap,
-logo integration). Frontend migration status (Phase 2): **all 18
+Last updated: end of Phase 4 Identity & Access Management milestone (NestJS Auth + Users + Roles/Permissions modules + JWT + RBAC). Frontend migration status (Phase 2): **all 18
 source routes ported, building, and functionally wired** — located at
 `apps/web/` since Phase 3.5, unaffected by Phase 4 backend work except
 for the logo/icon swap. Remaining work is listed under
 [Outstanding](#outstanding) below.
+
+## Phase 4 update (Identity & Access Management milestone)
+
+- **Backend API (`apps/api/src/modules/auth/`, `users/`, `roles/`)**:
+  - `AuthModule`: Implemented `AuthController` and `AuthService` supporting `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/refresh`, `/api/v1/auth/otp/verify`, `/api/v1/auth/me`, and `/api/v1/auth/logout`.
+  - `UsersModule`: Implemented `UsersController` and `UsersService` for `/api/v1/users` (list with filtering/pagination), `/api/v1/users/:id`, and `/api/v1/users` (invite/create).
+  - `RolesModule`: Implemented `RolesController`, `PermissionsController`, and `RolesService` for `/api/v1/roles` and `/api/v1/permissions`.
+  - Security Infrastructure: Built `JwtUtil` (HS256 access + refresh tokens), `PasswordUtil` (PBKDF2 SHA-512 hashing), `JwtAuthGuard` (bearer token validation + user context resolution), and `PermissionsGuard` (server-side RBAC enforcement with wildcard support for `super_admin` / `company_admin`).
+- **Verification**: Complete monorepo builds, NestJS builds, TypeScript typechecking, and applet compilation passed cleanly with zero errors.
+
+## Phase 4 update (Industrial Assets milestone)
+
+- **Database**: Extended `packages/database/prisma/schema.prisma` with all 7 Industrial Assets models (`equipment_categories`, `equipment`, `equipment_passports`, `device_types`, `devices`, `telemetry`, `sensor_readings`) and 4 enums (`equipment_status`, `equipment_health`, `device_status`, `communication_protocol`). Validated via `prisma validate`.
+- **Backend API**: Created `apps/api/src/modules/equipment/` with `EquipmentController` (`/api/v1/equipment`, `/api/v1/equipment/:id`), `EquipmentCategoriesController` (`/api/v1/equipment-categories`), `EquipmentService`, and comprehensive DTOs.
+- **Verification**: Verified NestJS compilation, type checking, and HTTP routing.
 
 ## Phase 4 update (backend foundation + logo integration)
 

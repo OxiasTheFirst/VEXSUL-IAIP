@@ -1,28 +1,19 @@
-// VEXSUL — Prisma schema, Core Platform module.
+// VEXSUL — Prisma schema, Core Platform & Industrial Assets modules.
 //
-// Source of truth: docs/architecture/DATABASE_ARCHITECTURE_V3.md §1
-// and docs/architecture/DATABASE_RELATIONSHIPS_V3.md §1.
+// Source of truth: docs/architecture/DATABASE_ARCHITECTURE_V3.md §1, §2
+// and docs/architecture/DATABASE_RELATIONSHIPS_V3.md §1, §2, §3, §4.
 //
-// SCOPE OF THIS FILE (deliberately incremental — see
-// docs/DEVELOPMENT_STATE.md "Next step"):
-//   Only the Core Platform module is modeled here: companies, sites,
-//   roles, permissions, role_permissions, users. Every other module
-//   (Industrial Assets, Operations, Identity & Access, Business
-//   Intelligence, Simulation Engine, Document Management) depends on
-//   Core Platform per the documented module chain and is added in a
-//   later, separate schema change — not modeled here to avoid rushing
-//   a single huge, unreviewed migration, per instruction.
+// SCOPE OF THIS FILE:
+//   - Core Platform module: companies, sites, roles, permissions, role_permissions, users.
+//   - Industrial Assets module: equipment_categories, equipment, equipment_passports,
+//     device_types, devices, telemetry, sensor_readings.
 //
 // Design notes / deliberate simplifications (flagged, not silent):
-//   - `created_by` / `updated_by` on companies/sites/users are stored
+//   - `created_by` / `updated_by` on companies/sites/users/equipment are stored
 //     as plain UUID columns WITHOUT a Prisma relation to `User`. A
 //     hard FK here would create a circular bootstrapping problem
 //     (the first user can't reference a user that doesn't exist yet).
-//     This mirrors common practice for audit-trail columns and is
-//     UNCONFIRMED against the source diagrams, which don't specify
-//     FK enforcement here either way.
-//   - `metadata` (json) is modeled as `Json?` (nullable) — the source
-//     diagrams don't specify a default.
+//   - `metadata` (json) is modeled as `Json?` (nullable).
 
 generator client {
   provider = "prisma-client-js"
@@ -32,6 +23,10 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+// -----------------------------------------------------------------------------
+// Core Platform Enums
+// -----------------------------------------------------------------------------
 
 enum CompanyStatus {
   active
@@ -48,6 +43,53 @@ enum UserStatus {
 
   @@map("user_status")
 }
+
+// -----------------------------------------------------------------------------
+// Industrial Assets Enums
+// -----------------------------------------------------------------------------
+
+enum EquipmentStatus {
+  active
+  idle
+  maintenance
+  offline
+  retired
+
+  @@map("equipment_status")
+}
+
+enum EquipmentHealth {
+  excellent
+  good
+  warning
+  critical
+
+  @@map("equipment_health")
+}
+
+enum DeviceStatus {
+  online
+  offline
+  sleeping
+  maintenance
+
+  @@map("device_status")
+}
+
+enum CommunicationProtocol {
+  wifi
+  ethernet
+  lora
+  zigbee
+  ble
+  mqtt
+
+  @@map("communication_protocol")
+}
+
+// -----------------------------------------------------------------------------
+// Core Platform Models
+// -----------------------------------------------------------------------------
 
 model Company {
   id                 String        @id @default(uuid()) @db.Uuid
@@ -73,6 +115,7 @@ model Company {
 
   sites              Site[]
   users              User[]
+  equipment          Equipment[]
 
   @@map("companies")
 }
@@ -99,6 +142,7 @@ model Site {
 
   company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   users       User[]
+  equipment   Equipment[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -175,4 +219,166 @@ model User {
   @@index([siteId])
   @@index([roleId])
   @@map("users")
+}
+
+// -----------------------------------------------------------------------------
+// Industrial Assets Models
+// -----------------------------------------------------------------------------
+
+model EquipmentCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  icon        String?
+  color       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  equipment   Equipment[]
+
+  @@map("equipment_categories")
+}
+
+model Equipment {
+  id                 String          @id @default(uuid()) @db.Uuid
+  companyId          String?         @map("company_id") @db.Uuid
+  siteId             String?         @map("site_id") @db.Uuid
+  categoryId         String          @map("category_id") @db.Uuid
+  assetCode          String          @unique @map("asset_code")
+  serialNumber       String          @unique @map("serial_number")
+  manufacturer       String
+  model              String
+  manufactureYear    Int?            @map("manufacture_year")
+  purchaseDate       DateTime?       @map("purchase_date")
+  installationDate   DateTime?       @map("installation_date")
+  warrantyExpiry     DateTime?       @map("warranty_expiry")
+  currentLocation    String?         @map("current_location")
+  operationalStatus  EquipmentStatus @default(active) @map("operational_status")
+  healthStatus       EquipmentHealth @default(good) @map("health_status")
+  runtimeHours       Decimal         @default(0) @map("runtime_hours") @db.Decimal(10, 2)
+  batteryLevel       Decimal?        @map("battery_level") @db.Decimal(5, 2)
+  fuelLevel          Decimal?        @map("fuel_level") @db.Decimal(5, 2)
+  imageUrl           String?         @map("image_url")
+  notes              String?
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+  deletedAt          DateTime?       @map("deleted_at")
+  createdBy          String?         @map("created_by") @db.Uuid
+  updatedBy          String?         @map("updated_by") @db.Uuid
+
+  company            Company?        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site               Site?           @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  category           EquipmentCategory @relation(fields: [categoryId], references: [id])
+  passport           EquipmentPassport?
+  devices            Device[]
+  telemetry          Telemetry[]
+
+  @@index([companyId])
+  @@index([siteId])
+  @@index([categoryId])
+  @@index([operationalStatus])
+  @@map("equipment")
+}
+
+model EquipmentPassport {
+  id               String    @id @default(uuid()) @db.Uuid
+  equipmentId      String    @unique @map("equipment_id") @db.Uuid
+  passportNumber   String    @unique @map("passport_number")
+  digitalIdentity  String?   @map("digital_identity")
+  lifecycleStage   String?   @map("lifecycle_stage")
+  maintenanceScore Decimal?  @map("maintenance_score") @db.Decimal(5, 2)
+  complianceStatus String?   @map("compliance_status")
+  inspectionStatus String?   @map("inspection_status")
+  firmwareVersion  String?   @map("firmware_version")
+  softwareVersion  String?   @map("software_version")
+  lastServiceDate  DateTime? @map("last_service_date")
+  nextServiceDate  DateTime? @map("next_service_date")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  equipment        Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@map("equipment_passports")
+}
+
+model DeviceType {
+  id          String                @id @default(uuid()) @db.Uuid
+  name        String
+  protocol    CommunicationProtocol
+  description String?
+  createdAt   DateTime              @default(now()) @map("created_at")
+
+  devices     Device[]
+
+  @@map("device_types")
+}
+
+model Device {
+  id              String        @id @default(uuid()) @db.Uuid
+  equipmentId     String?       @map("equipment_id") @db.Uuid
+  deviceTypeId    String        @map("device_type_id") @db.Uuid
+  deviceName      String        @map("device_name")
+  deviceCode      String        @unique @map("device_code")
+  macAddress      String?       @map("mac_address")
+  firmwareVersion String?       @map("firmware_version")
+  hardwareVersion String?       @map("hardware_version")
+  status          DeviceStatus  @default(online)
+  batteryLevel    Decimal?      @map("battery_level") @db.Decimal(5, 2)
+  signalStrength  Int?          @map("signal_strength")
+  lastSeen        DateTime?     @map("last_seen")
+  mqttTopic       String?       @map("mqtt_topic")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  equipment       Equipment?    @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  deviceType      DeviceType    @relation(fields: [deviceTypeId], references: [id])
+  telemetry       Telemetry[]
+
+  @@index([equipmentId])
+  @@index([deviceTypeId])
+  @@index([status])
+  @@map("devices")
+}
+
+model Telemetry {
+  id           String          @id @default(uuid()) @db.Uuid
+  equipmentId  String          @map("equipment_id") @db.Uuid
+  deviceId     String          @map("device_id") @db.Uuid
+  recordedAt   DateTime        @default(now()) @map("recorded_at")
+  battery      Decimal?        @db.Decimal(5, 2)
+  voltage      Decimal?        @db.Decimal(8, 2)
+  current      Decimal?        @db.Decimal(8, 2)
+  vibration    Decimal?        @db.Decimal(8, 2)
+  temperature  Decimal?        @db.Decimal(6, 2)
+  humidity     Decimal?        @db.Decimal(5, 2)
+  speed        Decimal?        @db.Decimal(8, 2)
+  runtimeHours Decimal?        @map("runtime_hours") @db.Decimal(10, 2)
+  latitude     Decimal?        @db.Decimal(9, 6)
+  longitude    Decimal?        @db.Decimal(9, 6)
+
+  equipment    Equipment       @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  device       Device          @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  sensorReadings SensorReading[]
+
+  @@index([equipmentId, recordedAt])
+  @@index([deviceId, recordedAt])
+  @@map("telemetry")
+}
+
+model SensorReading {
+  id             String    @id @default(uuid()) @db.Uuid
+  telemetryId    String    @map("telemetry_id") @db.Uuid
+  sensorName     String    @map("sensor_name")
+  sensorType     String    @map("sensor_type")
+  sensorValue    Decimal   @map("sensor_value") @db.Decimal(12, 4)
+  sensorUnit     String?   @map("sensor_unit")
+  thresholdMin   Decimal?  @map("threshold_min") @db.Decimal(12, 4)
+  thresholdMax   Decimal?  @map("threshold_max") @db.Decimal(12, 4)
+  alertTriggered Boolean   @default(false) @map("alert_triggered")
+  recordedAt     DateTime  @default(now()) @map("recorded_at")
+
+  telemetry      Telemetry @relation(fields: [telemetryId], references: [id], onDelete: Cascade)
+
+  @@index([telemetryId])
+  @@index([sensorName, recordedAt])
+  @@map("sensor_readings")
 }

@@ -6,6 +6,75 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 4 — Identity & Access Management (Authentication + RBAC) Backend Implementation
+
+**Objective:** Implement the Authentication, Users, and Roles/Permissions modules with JWT token generation/validation, password hashing, and server-side RBAC guards per `docs/architecture/BACKEND_ARCHITECTURE_V3.md` §7, `API_SPECIFICATION_V3.md`, and `DATABASE_ARCHITECTURE_V3.md` §1.
+
+**Authentication Module (`apps/api/src/modules/auth/`):**
+- Implemented `AuthService` handling:
+  - `login` (email, password, optional company code verification, last login tracking, session token generation)
+  - `register` (tenant company + admin user creation, company_admin role linking)
+  - `refresh` (refresh token exchange for fresh access token)
+  - `verifyOtp` (2FA 6-digit code verification)
+  - `getMe` (retrieves authenticated profile with company, site, role, and permission matrix)
+  - `logout` (session invalidation)
+- Implemented `AuthController` handling:
+  - `POST /api/v1/auth/login` (Public)
+  - `POST /api/v1/auth/register` (Public)
+  - `POST /api/v1/auth/refresh` (Public)
+  - `POST /api/v1/auth/otp/verify` (Public)
+  - `GET /api/v1/auth/me` (Protected with `JwtAuthGuard`)
+  - `POST /api/v1/auth/logout` (Protected with `JwtAuthGuard`)
+- Implemented core security utilities and guards:
+  - `JwtUtil`: HMAC-SHA256 based JWT signing and verification with zero external dependencies.
+  - `PasswordUtil`: PBKDF2 with SHA-512 and random salt hashing and verification.
+  - `JwtAuthGuard`: extracts and validates Bearer token, maps active user context, respects `@Public()` decorator.
+  - `PermissionsGuard`: enforces RBAC permissions against `@RequirePermissions(...)`, granting full access to `super_admin` and `company_admin`.
+  - `@CurrentUser()` and `@Public()` decorators.
+
+**Users Module (`apps/api/src/modules/users/`):**
+- Implemented `UsersService` handling user listing (pagination, site/role/search filtering), user details by ID, and user creation/invitation.
+- Implemented `UsersController`:
+  - `GET /api/v1/users` (Protected: `user.read`)
+  - `GET /api/v1/users/:id` (Protected: `user.read`)
+  - `POST /api/v1/users` (Protected: `user.write`)
+
+**Roles & Permissions Module (`apps/api/src/modules/roles/`):**
+- Implemented `RolesService` for querying system roles with linked permissions and global permission definitions.
+- Implemented `RolesController` & `PermissionsController`:
+  - `GET /api/v1/roles` (Protected: `user.read`)
+  - `GET /api/v1/permissions` (Protected: `user.read`)
+
+**Verification:**
+- NestJS compilation (`nest build`), TypeScript type checking (`tsc --noEmit`), and root applet compilation validated with zero errors.
+
+## Phase 4 — Industrial Assets Backend Implementation
+
+**Objective:** Implement the Industrial Assets database schema and the NestJS Equipment module as defined in `docs/architecture/DATABASE_ARCHITECTURE_V3.md`, `BACKEND_ARCHITECTURE_V3.md`, and `API_SPECIFICATION_V3.md`.
+
+**Database Schema (`packages/database/prisma/schema.prisma`):**
+- Added 7 Industrial Assets models:
+  - `EquipmentCategory` (`equipment_categories`)
+  - `Equipment` (`equipment`)
+  - `EquipmentPassport` (`equipment_passports`)
+  - `DeviceType` (`device_types`)
+  - `Device` (`devices`)
+  - `Telemetry` (`telemetry`)
+  - `SensorReading` (`sensor_readings`)
+- Added 4 enums:
+  - `EquipmentStatus` (`equipment_status`): `active`, `idle`, `maintenance`, `offline`, `retired`
+  - `EquipmentHealth` (`equipment_health`): `excellent`, `good`, `warning`, `critical`
+  - `DeviceStatus` (`device_status`): `online`, `offline`, `sleeping`, `maintenance`
+  - `CommunicationProtocol` (`communication_protocol`): `wifi`, `ethernet`, `lora`, `zigbee`, `ble`, `mqtt`
+- Validated schema using the Prisma CLI (`prisma validate`).
+
+**NestJS Backend (`apps/api/src/modules/equipment/`):**
+- Created `EquipmentModule` and registered it in `AppModule`.
+- Implemented `EquipmentController` for `/api/v1/equipment` (list with filters/search/pagination, creation, single asset lookup by ID).
+- Implemented `EquipmentCategoriesController` for `/api/v1/equipment-categories`.
+- Implemented `EquipmentService` with database queries, relation includes (`category`, `site`, `passport`, `devices`), formatted DTO outputs, and exception handling.
+- Verified TypeScript compilation and live route mapping on NestJS server.
+
 ## Phase 4 — Backend Foundation & Logo Integration
 
 **Objective:** authorized start of Phase 4 backend implementation
