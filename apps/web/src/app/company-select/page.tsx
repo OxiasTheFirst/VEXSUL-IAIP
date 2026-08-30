@@ -15,17 +15,16 @@ export default function CompanySelectPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    // Mock session — real token issuance happens once /auth/login is live.
-    authStore.setSession({
-      accessToken: "demo.access.token",
-      refreshToken: "demo.refresh.token",
-      expiresAt: Date.now() + 1000 * 60 * 60 * 8,
-      userId: "U4",
-      companyId: sel,
-      role: "supervisor",
-    });
-    await new Promise((r) => setTimeout(r, 250));
-    router.push("/app");
+    const existing = authStore.getSession() ?? authStore.hydrate();
+    if (existing) {
+      authStore.setSession({
+        ...existing,
+        companyId: sel,
+      });
+      router.push("/app");
+    } else {
+      router.push("/login");
+    }
   };
 
   return (

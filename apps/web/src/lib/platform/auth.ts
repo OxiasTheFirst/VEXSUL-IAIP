@@ -7,6 +7,42 @@
  * production may switch to httpOnly cookies without touching feature code.
  */
 import type { Role } from "./rbac";
+import { platformConfig } from "./config";
+import { endpoints } from "./endpoints";
+
+export type UserProfile = {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  employeeNumber?: string | null;
+  phone?: string | null;
+  jobTitle?: string | null;
+  department?: string | null;
+  avatarUrl?: string | null;
+  status: string;
+  companyId: string;
+  siteId?: string | null;
+  roleId: string;
+  role: {
+    id: string;
+    name: string;
+    description?: string | null;
+    isSystem: boolean;
+  };
+  company?: {
+    id: string;
+    name: string;
+    code: string;
+    logoUrl?: string | null;
+  };
+  site?: {
+    id: string;
+    name: string;
+    code: string;
+  } | null;
+  permissions: string[];
+};
 
 export type Session = {
   accessToken: string;
@@ -15,6 +51,7 @@ export type Session = {
   userId: string;
   companyId: string;
   role: Role;
+  user?: UserProfile;
 };
 
 const STORAGE_KEY = "vexsul.session";
@@ -66,14 +103,44 @@ export const authStore = {
   },
 
   /**
-   * Single-flight refresh. Wired to `POST /auth/refresh` once the backend is
-   * deployed; returns false while running against the simulation runtime.
+   * Single-flight refresh wired to `POST /api/v1/auth/refresh`.
    */
   async refresh(): Promise<boolean> {
     if (!session?.refreshToken) return false;
     refreshInFlight ??= (async () => {
       try {
-        return false; // backend not deployed — see docs/BACKEND.md
+        const url = `${platformConfig.apiBaseUrl.replace(/\/$/, "")}${endpoints.auth.refresh}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ refreshToken: session?.refreshToken }),
+        });
+
+        if (!res.ok) {
+          authStore.clear();
+          return false;
+        }
+
+        const json = await res.json();
+        const data = json?.data;
+        if (!data?.accessToken || !session) {
+          authStore.clear();
+          return false;
+        }
+
+        authStore.setSession({
+          ...session,
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken ?? session.refreshToken,
+          expiresAt: Date.now() + (data.expiresIn ?? 3600) * 1000,
+        });
+        return true;
+      } catch {
+        authStore.clear();
+        return false;
       } finally {
         refreshInFlight = null;
       }
@@ -85,3 +152,4 @@ export const authStore = {
     authStore.setSession(null);
   },
 };
+

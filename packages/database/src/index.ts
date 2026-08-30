@@ -24,17 +24,10 @@ import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-function getClient(): PrismaClient {
-  if (!globalForPrisma.prisma) {
-    globalForPrisma.prisma = new PrismaClient();
-  }
-  return globalForPrisma.prisma;
-}
+export const prisma =
+  globalForPrisma.prisma ?? (globalForPrisma.prisma = new PrismaClient());
 
-export const prisma = new Proxy({} as PrismaClient, {
-  get(_target, prop, receiver) {
-    return Reflect.get(getClient(), prop, receiver);
-  },
-});
+export { PrismaClient };
 
-export * from "@prisma/client";
+
+

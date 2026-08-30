@@ -2,16 +2,56 @@
 
 import { Bell, Command, HelpCircle, Menu, Plus, Search, X, LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { company } from "@/lib/mock-data";
 import { VexsulLogo } from "./logo";
 import { cn } from "@/lib/utils";
+import { authStore, type Session } from "@/lib/platform/auth";
+import { api } from "@/lib/platform/http";
+import { endpoints } from "@/lib/platform/endpoints";
+import { roleLabels } from "@/lib/platform/rbac";
 
 export function TopNav({ onOpenMenu }: { onOpenMenu?: () => void }) {
+  const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setSession(authStore.getSession() ?? authStore.hydrate());
+    return authStore.subscribe(setSession);
+  }, []);
+
+  const handleSignOut = async () => {
+    setProfileOpen(false);
+    try {
+      await api.post(endpoints.auth.logout);
+    } catch {
+      // ignore network errors on logout
+    } finally {
+      authStore.clear();
+      toast.success("Signed out successfully");
+      router.push("/login");
+    }
+  };
+
+  const user = session?.user;
+  const displayName = user ? `${user.firstName} ${user.lastName}` : "Esther Udo";
+  const displayEmail = user ? user.email : "e.udo@primelift.ng";
+  const displayRole = user
+    ? user.jobTitle || (user.role?.name && roleLabels[user.role.name as keyof typeof roleLabels]) || user.role?.name || "Site Supervisor"
+    : "Site Supervisor";
+  const userInitials = user
+    ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() || "U"
+    : "EU";
+  const activeCompany = user?.company
+    ? { name: user.company.name, code: user.company.code, plan: "Enterprise" }
+    : company;
+
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -42,11 +82,11 @@ export function TopNav({ onOpenMenu }: { onOpenMenu?: () => void }) {
       {/* Company switcher (tablet+) */}
       <button className="hidden min-w-0 items-center gap-2 rounded-md border border-border bg-[color:var(--surface)] px-2.5 py-1.5 text-left transition-colors hover:bg-[color:var(--surface-2)] lg:flex">
         <div className="grid h-6 w-6 shrink-0 place-items-center rounded bg-primary/15 text-[10px] font-bold text-primary ring-1 ring-inset ring-primary/30">
-          AN
+          {(activeCompany.name || "VX").slice(0, 2).toUpperCase()}
         </div>
         <div className="min-w-0 leading-tight">
-          <p className="text-mono truncate text-[11px] font-semibold text-foreground">{company.name}</p>
-          <p className="text-mono truncate text-[9px] uppercase tracking-wider text-muted-foreground">{company.code} · {company.plan}</p>
+          <p className="text-mono truncate text-[11px] font-semibold text-foreground">{activeCompany.name}</p>
+          <p className="text-mono truncate text-[9px] uppercase tracking-wider text-muted-foreground">{activeCompany.code} · {activeCompany.plan}</p>
         </div>
         <svg className="ml-1 h-3 w-3 shrink-0 text-muted-foreground" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 8l4 4 4-4" /></svg>
       </button>
@@ -99,34 +139,43 @@ export function TopNav({ onOpenMenu }: { onOpenMenu?: () => void }) {
             aria-expanded={profileOpen}
             className="flex items-center gap-2 rounded-md border border-transparent py-1 pl-1 pr-1 transition-colors hover:bg-[color:var(--surface)] md:border-border md:bg-[color:var(--surface)] md:pr-2"
           >
-            <div className="grid h-9 w-9 place-items-center rounded-full text-[11px] font-bold text-[color:var(--gold)] ring-1 ring-inset ring-[color:var(--gold)]/30 bg-[color:var(--gold)]/15 md:h-6 md:w-6 md:rounded md:text-[10px]">EU</div>
+            <div className="grid h-9 w-9 place-items-center rounded-full text-[11px] font-bold text-[color:var(--gold)] ring-1 ring-inset ring-[color:var(--gold)]/30 bg-[color:var(--gold)]/15 md:h-6 md:w-6 md:rounded md:text-[10px]">
+              {userInitials}
+            </div>
             <div className="hidden leading-tight lg:block">
-              <p className="text-[11px] font-semibold text-foreground">Esther Udo</p>
-              <p className="text-[9px] uppercase tracking-wider text-muted-foreground">Site Supervisor</p>
+              <p className="text-[11px] font-semibold text-foreground">{displayName}</p>
+              <p className="text-[9px] uppercase tracking-wider text-muted-foreground">{displayRole}</p>
             </div>
           </button>
 
           {profileOpen && (
             <div className="animate-fade-in absolute right-0 top-[calc(100%+8px)] z-50 w-56 overflow-hidden rounded-lg border border-border bg-popover shadow-xl">
               <div className="border-b border-border px-4 py-3">
-                <p className="text-[13px] font-semibold text-foreground">Esther Udo</p>
-                <p className="text-mono text-[11px] text-muted-foreground">e.udo@primelift.ng</p>
+                <p className="text-[13px] font-semibold text-foreground">{displayName}</p>
+                <p className="text-mono text-[11px] text-muted-foreground">{displayEmail}</p>
               </div>
               <div className="p-1">
-                {[
-                  { l: "Profile", i: User, to: "/app/settings" },
-                  { l: "Settings", i: Settings, to: "/app/settings" },
-                  { l: "Sign out", i: LogOut, to: "/login" },
-                ].map((a) => (
-                  <Link
-                    key={a.l}
-                    href={a.to}
-                    onClick={() => setProfileOpen(false)}
-                    className="flex min-h-11 items-center gap-2.5 rounded-md px-3 text-[13px] text-foreground hover:bg-[color:var(--surface)]"
-                  >
-                    <a.i className="h-4 w-4 text-muted-foreground" /> {a.l}
-                  </Link>
-                ))}
+                <Link
+                  href="/app/settings"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex min-h-11 items-center gap-2.5 rounded-md px-3 text-[13px] text-foreground hover:bg-[color:var(--surface)]"
+                >
+                  <User className="h-4 w-4 text-muted-foreground" /> Profile
+                </Link>
+                <Link
+                  href="/app/settings"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex min-h-11 items-center gap-2.5 rounded-md px-3 text-[13px] text-foreground hover:bg-[color:var(--surface)]"
+                >
+                  <Settings className="h-4 w-4 text-muted-foreground" /> Settings
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-[13px] text-destructive hover:bg-destructive/10"
+                >
+                  <LogOut className="h-4 w-4 text-destructive" /> Sign out
+                </button>
               </div>
             </div>
           )}

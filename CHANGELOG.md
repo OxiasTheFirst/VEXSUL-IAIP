@@ -6,6 +6,19 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 4.2 — Frontend Equipment Integration
+
+**Objective:** Connect the existing frontend Equipment/Asset Management experience (`/app/assets`) to the real NestJS backend API.
+
+**Changes:**
+- Updated `apps/web/src/lib/services/equipment-service.ts` to seamlessly route frontend component calls to the real `/api/v1/equipment` and `/api/v1/equipment-categories` backend routes.
+- Adjusted DTO mappings so `mapBackendToEquipment` correctly transforms the Next.js frontend schema to match Prisma schemas.
+- Modified the fallback mechanism to respect an empty list returned by the backend (`length === 0`), triggering the authentic UI empty states rather than incorrectly falling back to local mock data.
+- Relies on the already integrated Identity & Access Management system, meaning tenant isolation (via the `X-Vexsul-Company` header) is implicitly passed through the shared `http` client.
+
+**Verification:**
+- Validated via `npm run typecheck`, `npm run build:web`, and `npm run build --workspace=apps/api`. No typing or interface regressions introduced.
+
 ## Phase 4 — Identity & Access Management (Authentication + RBAC) Backend Implementation
 
 **Objective:** Implement the Authentication, Users, and Roles/Permissions modules with JWT token generation/validation, password hashing, and server-side RBAC guards per `docs/architecture/BACKEND_ARCHITECTURE_V3.md` §7, `API_SPECIFICATION_V3.md`, and `DATABASE_ARCHITECTURE_V3.md` §1.

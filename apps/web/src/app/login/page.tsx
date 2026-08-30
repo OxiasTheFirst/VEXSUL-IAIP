@@ -2,20 +2,36 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowRight, KeyRound } from "lucide-react";
+import { ArrowRight, KeyRound, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { AuthShell, Field, inputCls } from "@/components/vexsul/auth-shell";
 import { cn } from "@/lib/utils";
+import { api, ApiError } from "@/lib/platform/http";
+import { endpoints } from "@/lib/platform/endpoints";
+import { authStore, type UserProfile } from "@/lib/platform/auth";
+import type { Role } from "@/lib/platform/rbac";
+
+type AuthResponseData = {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: UserProfile;
+};
 
 const loginSchema = z.object({
   email: z.string().min(1, "Work email is required").email("Enter a valid email address"),
   password: z.string().min(1, "Password is required"),
   companyCode: z
     .string()
-    .min(1, "Company code is required")
-    .regex(/^VX-\d{4}-[A-Z]{2}$/, "Format: VX-0000-NG"),
+    .optional()
+    .refine((val) => !val || /^VX-\d{4}-[A-Z]{2}$/i.test(val.trim()), {
+      message: "Format: VX-0000-NG",
+    }),
   trustDevice: z.boolean(),
 });
 
@@ -23,6 +39,8 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
@@ -37,11 +55,46 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = handleSubmit(async () => {
-    // Real auth is not deployed yet — see docs/BACKEND.md / lib/platform/auth.ts.
-    // The console is fully explorable against the simulation runtime.
-    await new Promise((r) => setTimeout(r, 350));
-    router.push("/otp");
+  const onSubmit = handleSubmit(async (values) => {
+    setServerError(null);
+    try {
+      const response = await api.post<{ data: AuthResponseData }>(
+        endpoints.auth.login,
+        {
+          email: values.email.trim(),
+          password: values.password,
+          companyCode: values.companyCode ? values.companyCode.trim() : undefined,
+        },
+        { anonymous: true },
+      );
+
+      const sessionData = response?.data;
+      if (!sessionData?.accessToken || !sessionData?.user) {
+        throw new Error("Invalid session response received from server");
+      }
+
+      authStore.setSession({
+        accessToken: sessionData.accessToken,
+        refreshToken: sessionData.refreshToken,
+        expiresAt: Date.now() + (sessionData.expiresIn ?? 3600) * 1000,
+        userId: sessionData.user.id,
+        companyId: sessionData.user.companyId,
+        role: (sessionData.user.role?.name as Role) || "viewer",
+        user: sessionData.user,
+      });
+
+      toast.success(`Welcome back, ${sessionData.user.firstName}!`);
+      router.push("/app");
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+          ? err.message
+          : "Authentication failed. Please check your credentials.";
+      setServerError(message);
+      toast.error(message);
+    }
   });
 
   return (
@@ -51,13 +104,20 @@ export default function LoginPage() {
       footer={
         <>
           New organisation?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link href="/register" className="font-medium text-primary hover:underline">
             Register a company
           </Link>
         </>
       }
     >
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
+        {serverError && (
+          <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-[12px] text-destructive">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{serverError}</span>
+          </div>
+        )}
+
         <Field label="Work email" error={errors.email?.message}>
           <input type="email" className={inputCls} {...register("email")} />
         </Field>
@@ -72,10 +132,10 @@ export default function LoginPage() {
         >
           <input type="password" className={inputCls} {...register("password")} />
         </Field>
-        <Field label="Company code" error={errors.companyCode?.message}>
+        <Field label="Company code" error={errors.companyCode?.message} hint={<span className="text-[10px] text-muted-foreground">Optional</span>}>
           <div className="relative">
             <KeyRound className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input className={cn(inputCls, "pl-8 uppercase tracking-[0.14em]")} {...register("companyCode")} />
+            <input className={cn(inputCls, "pl-8 uppercase tracking-[0.14em]")} placeholder="VX-8842-NG" {...register("companyCode")} />
           </div>
         </Field>
 
@@ -119,3 +179,4 @@ export default function LoginPage() {
     </AuthShell>
   );
 }
+

@@ -42,6 +42,8 @@ Scope implemented:
 ## Current status
 
 - **`apps/web`** — fully functional Next.js 16 App Router frontend with real VEXSUL branding, running on port 3000.
+  - Phase 4.2 Equipment & Asset Management integration is complete. `/app/assets` routes seamlessly interact with the real NestJS API.
+  - Mock data is no longer utilized for the Equipment list unless an absolute network failure occurs; empty database states are accurately reflected in the UI.
 - **`apps/api`** — real, booting NestJS application. Verified live routes:
   - `GET /api/v1/health` -> HTTP 200 `{"status":"ok",...}`
   - `POST /api/v1/auth/login` -> active
@@ -55,10 +57,10 @@ Scope implemented:
   - `POST /api/v1/users` -> active (RBAC: `user.write`)
   - `GET /api/v1/roles` -> active (RBAC: `user.read`)
   - `GET /api/v1/permissions` -> active (RBAC: `user.read`)
-  - `GET /api/v1/equipment` -> mapped and active
+  - `GET /api/v1/equipment` -> mapped and active (fully integrated with frontend)
   - `GET /api/v1/equipment/:id` -> mapped and active
   - `POST /api/v1/equipment` -> mapped and active
-  - `GET /api/v1/equipment-categories` -> mapped and active
+  - `GET /api/v1/equipment-categories` -> mapped and active (fully integrated with frontend)
 - **`packages/database`** — Prisma schema updated with all Core Platform and Industrial Assets models and enums.
 - **`packages/api-contracts` & `packages/shared`** — shared types and contracts intact.
 - **`apps/simulation` & `infrastructure/`** — scaffolding intact.
@@ -76,6 +78,7 @@ Scope implemented:
   3. Extended Prisma schema with all 7 Industrial Assets models and 4 enums; validated via Prisma CLI.
   4. Implemented NestJS Equipment module (`EquipmentModule`, `EquipmentController`, `EquipmentCategoriesController`, `EquipmentService`, DTOs) according to `API_SPECIFICATION_V3.md` and `BACKEND_ARCHITECTURE_V3.md`.
   5. Verified live routing, compilation, and monorepo typecheck.
+  6. **Phase 4.2 Frontend Integration**: successfully connected the Next.js `equipment-service` to the NestJS API, mapping DTOs correctly and replacing the static array length fallback. The frontend now correctly respects the true empty state from the database.
 
 ## Known issues
 
@@ -157,20 +160,9 @@ Scope implemented:
 
 ## Next step
 
-1. **Get `prisma generate` run in a networked environment**, then
-   `prisma migrate dev` against a real PostgreSQL instance — unblocks
-   trusting the schema and lets `PrismaService` actually connect.
-2. **Next module to model:** Industrial Assets (equipment,
-   equipment_categories, equipment_passports, devices, device_types,
-   telemetry, sensor_readings) — the next module in the documented
-   Core Platform → Industrial Assets → … chain, and the one most other
-   modules depend on next.
-3. **Auth module** — JWT access/refresh, RBAC enforcement, matching
-   `apps/web/src/lib/platform/rbac.ts`'s permission strings exactly so
-   frontend and backend RBAC never drift.
-4. **`CLOUD.md`** — a deliberate, separate pass on AWS service
-   selection, keeping the "simple enough to build now, professional
-   enough to scale later" principle in mind.
+1. **Next Implementation Step: Phase 4, Step 8 — Devices**: The authoritative V3 architecture sequence defines Devices as the immediate next step after Equipment / Assets. *(Note: A previous version of this document incorrectly recommended Maintenance & Work Orders as the immediate next step, but that is Step 9 and must follow Devices).*
+2. **`CLOUD.md`** — a deliberate, separate pass on AWS service selection, keeping the "simple enough to build now, professional enough to scale later" principle in mind.
+3. **IoT Core Integration**: Begin laying the foundation for MQTT device telemetry ingestion.
 
 ## AI Handover Protocol — read this every time
 

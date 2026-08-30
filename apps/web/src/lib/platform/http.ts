@@ -69,8 +69,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    const detail = await response.json().catch(() => undefined);
-    throw new ApiError(response.status, `${method} ${path} failed`, detail);
+    const detail = (await response.json().catch(() => undefined)) as { message?: string | string[] } | undefined;
+    const message = Array.isArray(detail?.message)
+      ? detail.message.join(", ")
+      : detail?.message || `${method} ${path} failed`;
+    throw new ApiError(response.status, message, detail);
   }
 
   if (response.status === 204) return undefined as T;

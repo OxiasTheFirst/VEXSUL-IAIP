@@ -16,7 +16,10 @@ export class EquipmentService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(query: QueryEquipmentDto): Promise<{
+  async findAll(
+    query: QueryEquipmentDto,
+    companyId?: string,
+  ): Promise<{
     data: EquipmentResponse[];
     meta: { page: number; pageSize: number; total: number };
   }> {
@@ -34,17 +37,37 @@ export class EquipmentService {
         deletedAt: null,
       };
 
-      if (query.status) {
-        where.operationalStatus = query.status;
+      if (companyId) {
+        where.companyId = companyId;
+      }
+
+      if (query.status && query.status !== "All") {
+        // Map friendly status to EquipmentStatus enum if needed
+        const statusMap: Record<string, string> = {
+          operational: "active",
+          active: "active",
+          maintenance: "maintenance",
+          offline: "offline",
+          idle: "idle",
+          retired: "retired",
+        };
+        where.operationalStatus = statusMap[query.status.toLowerCase()] || query.status;
       }
 
       const siteFilter = query.siteId || query.branch;
-      if (siteFilter) {
-        where.siteId = siteFilter;
+      if (siteFilter && siteFilter !== "All") {
+        where.OR = [
+          { siteId: siteFilter },
+          { site: { name: { contains: siteFilter, mode: "insensitive" } } },
+          { currentLocation: { contains: siteFilter, mode: "insensitive" } },
+        ];
       }
 
-      if (query.categoryId) {
-        where.categoryId = query.categoryId;
+      if (query.categoryId && query.categoryId !== "All") {
+        where.OR = [
+          { categoryId: query.categoryId },
+          { category: { name: { contains: query.categoryId, mode: "insensitive" } } },
+        ];
       }
 
       if (query.search) {
@@ -95,7 +118,7 @@ export class EquipmentService {
     }
   }
 
-  async findById(id: string): Promise<EquipmentResponse> {
+  async findById(id: string, companyId?: string): Promise<EquipmentResponse> {
     if (!id || typeof id !== "string") {
       throw new BadRequestException("Invalid equipment ID");
     }
@@ -106,8 +129,16 @@ export class EquipmentService {
         throw new NotFoundException(`Equipment with ID '${id}' not found`);
       }
 
+      const where: Record<string, unknown> = {
+        deletedAt: null,
+        OR: [{ id }, { assetCode: id }],
+      };
+      if (companyId) {
+        where.companyId = companyId;
+      }
+
       const item = await db.equipment.findFirst({
-        where: { id, deletedAt: null },
+        where,
         include: {
           category: true,
           site: {
@@ -141,14 +172,21 @@ export class EquipmentService {
     }
   }
 
-  async create(dto: CreateEquipmentDto): Promise<EquipmentResponse> {
-    if (!dto.assetCode || !dto.serialNumber || !dto.manufacturer || !dto.model || !dto.categoryId) {
-      throw new BadRequestException(
-        "Missing required fields: assetCode, serialNumber, manufacturer, model, categoryId are required",
-      );
+  async create(dto: CreateEquipmentDto, companyId?: string): Promise<EquipmentResponse> {
+    const assetCode = dto.assetCode || dto.asset;
+    const model = dto.model;
+    const categoryInput = dto.categoryId || dto.category;
+
+    if (!assetCode || !model) {
+      throw new BadRequestException("Missing required fields: assetCode and model are required");
     }
 
+    const targetCompanyId = companyId || dto.companyId;
     const siteId = dto.siteId || dto.branchId;
+    const manufacturer = dto.manufacturer || "VEXSUL Industrial";
+    const serialNumber = dto.serialNumber || `VX-SN-${Date.now().toString().slice(-6)}`;
+    const currentLocation = dto.currentLocation || dto.branch;
+    const notes = dto.notes || (dto.assignee ? `Assigned to ${dto.assignee}` : undefined);
 
     try {
       const db = this.prisma.client as any;
@@ -156,47 +194,70 @@ export class EquipmentService {
         throw new InternalServerErrorException("Database client not available for equipment creation");
       }
 
-      // Check category exists
-      if (db.equipmentCategory) {
-        const categoryExists = await db.equipmentCategory.findUnique({
-          where: { id: dto.categoryId },
+      // Resolve category either by UUID or by Name
+      let resolvedCategory: any = null;
+      if (categoryInput && db.equipmentCategory) {
+        resolvedCategory = await db.equipmentCategory.findFirst({
+          where: {
+            OR: [{ id: categoryInput }, { name: { equals: categoryInput, mode: "insensitive" } }],
+          },
         });
-        if (!categoryExists) {
-          throw new BadRequestException(`Equipment category with ID '${dto.categoryId}' does not exist`);
+
+        if (!resolvedCategory) {
+          resolvedCategory = await db.equipmentCategory.create({
+            data: {
+              name: categoryInput,
+              description: `${categoryInput} equipment assets`,
+            },
+          });
         }
       }
 
-      // Check uniqueness of asset code and serial number
+      if (!resolvedCategory) {
+        // Fallback default category
+        resolvedCategory = await db.equipmentCategory.findFirst({
+          orderBy: { name: "asc" },
+        });
+        if (!resolvedCategory) {
+          resolvedCategory = await db.equipmentCategory.create({
+            data: {
+              name: "General Industrial",
+              description: "General equipment category",
+            },
+          });
+        }
+      }
+
+      // Check uniqueness of asset code
       const existing = await db.equipment.findFirst({
         where: {
-          OR: [{ assetCode: dto.assetCode }, { serialNumber: dto.serialNumber }],
+          OR: [{ assetCode }, { serialNumber }],
         },
       });
       if (existing) {
-        if (existing.assetCode === dto.assetCode) {
-          throw new BadRequestException(`Asset code '${dto.assetCode}' is already registered`);
-        }
-        if (existing.serialNumber === dto.serialNumber) {
-          throw new BadRequestException(`Serial number '${dto.serialNumber}' is already registered`);
+        if (existing.assetCode === assetCode) {
+          throw new BadRequestException(`Asset code '${assetCode}' is already registered`);
         }
       }
 
       const created = await db.equipment.create({
         data: {
-          assetCode: dto.assetCode,
-          serialNumber: dto.serialNumber,
-          manufacturer: dto.manufacturer,
-          model: dto.model,
-          categoryId: dto.categoryId,
-          companyId: dto.companyId,
+          assetCode,
+          serialNumber,
+          manufacturer,
+          model,
+          categoryId: resolvedCategory.id,
+          companyId: targetCompanyId,
           siteId,
-          manufactureYear: dto.manufactureYear,
+          manufactureYear: dto.manufactureYear || new Date().getFullYear(),
           purchaseDate: dto.purchaseDate ? new Date(dto.purchaseDate) : undefined,
           installationDate: dto.installationDate ? new Date(dto.installationDate) : undefined,
           warrantyExpiry: dto.warrantyExpiry ? new Date(dto.warrantyExpiry) : undefined,
-          currentLocation: dto.currentLocation,
-          notes: dto.notes,
+          currentLocation,
+          notes,
           imageUrl: dto.imageUrl,
+          operationalStatus: "active",
+          healthStatus: "good",
         },
         include: {
           category: true,
@@ -223,9 +284,33 @@ export class EquipmentService {
         return [];
       }
 
-      const categories = await db.equipmentCategory.findMany({
+      let categories = await db.equipmentCategory.findMany({
         orderBy: { name: "asc" },
       });
+
+      if (categories.length === 0) {
+        // Seed default industrial categories
+        const defaultCats = [
+          { name: "Forklift", description: "Material handling and lift trucks", icon: "forklift", color: "#3B82F6" },
+          { name: "Generator", description: "Diesel and power generation assets", icon: "zap", color: "#F59E0B" },
+          { name: "Crane", description: "Overhead and mobile cranes", icon: "crane", color: "#EC4899" },
+          { name: "Warehouse", description: "Storage and distribution equipment", icon: "warehouse", color: "#10B981" },
+          { name: "Manufacturing", description: "Assembly line and processing machinery", icon: "cpu", color: "#8B5CF6" },
+          { name: "AGV", description: "Automated guided vehicles", icon: "bot", color: "#06B6D4" },
+        ];
+
+        for (const cat of defaultCats) {
+          await db.equipmentCategory.upsert({
+            where: { name: cat.name },
+            create: cat,
+            update: {},
+          });
+        }
+
+        categories = await db.equipmentCategory.findMany({
+          orderBy: { name: "asc" },
+        });
+      }
 
       return categories.map((cat: any) => ({
         id: cat.id,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { StatusChip } from "@/components/vexsul/status-chip";
 import { LiveTelemetryPanel } from "@/components/vexsul/live-telemetry";
 import { CreateWorkOrderDialog } from "@/components/vexsul/create-work-order-dialog";
 import { equipment, workOrders } from "@/lib/mock-data";
+import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
 import { sensorsFor } from "@/services/simulation/engine";
 import { sensorSpecs } from "@/services/simulation/sensors";
 import {
@@ -100,15 +101,26 @@ function downloadPlaceholder(name: string, kind: string) {
 
 export default function AssetPassport() {
   const params = useParams<{ id: string }>();
-  const asset = equipment.find((e) => e.id === params.id) ?? equipment[0]!;
+  const initialAsset = equipment.find((e) => e.id === params.id) ?? equipment[0]!;
+  const [asset, setAsset] = useState<Equipment>(initialAsset);
   const [tab, setTab] = useState<Tab>("Overview");
   const [qrSeed, setQrSeed] = useState(asset.hours);
   const assetWorkOrders = workOrders.filter((w) => w.equipment === asset.asset);
+
+  useEffect(() => {
+    if (params.id) {
+      equipmentService.get(params.id).then((item) => {
+        if (item) setAsset(item);
+      });
+    }
+  }, [params.id]);
 
   const reissueQr = () => {
     setQrSeed(Math.floor(Math.random() * 100000));
     toast.success("QR passport reissued", { description: `VX-QR-${asset.id.replace("EQ-", "")} · valid immediately` });
   };
+
+
 
   return (
     <div>
