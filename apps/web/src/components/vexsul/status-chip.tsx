@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-type Tone = "operational" | "maintenance" | "offline" | "critical" | "open" | "in_progress" | "pending_parts" | "completed" | "cancelled" | "critical-p" | "high" | "medium" | "low" | "success" | "warning" | "info" | "danger" | "active" | "invited";
+type Tone = "operational" | "maintenance" | "offline" | "critical" | "open" | "in_progress" | "pending_parts" | "completed" | "cancelled" | "critical-p" | "high" | "medium" | "low" | "success" | "warning" | "info" | "danger" | "active" | "invited" | "draft" | "pending" | "assigned";
 
 const styles: Record<string, string> = {
   operational: "bg-[color:var(--success)]/10 text-[color:var(--success)] ring-[color:var(--success)]/25",
@@ -22,6 +22,9 @@ const styles: Record<string, string> = {
   danger: "bg-destructive/12 text-destructive ring-destructive/30",
   active: "bg-[color:var(--success)]/10 text-[color:var(--success)] ring-[color:var(--success)]/25",
   invited: "bg-muted text-muted-foreground ring-border",
+  draft: "bg-muted text-muted-foreground ring-border",
+  pending: "bg-muted text-muted-foreground ring-border",
+  assigned: "bg-primary/10 text-primary ring-primary/25",
 };
 
 const labelMap: Record<string, string> = {

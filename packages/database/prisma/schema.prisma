@@ -88,6 +88,39 @@ enum CommunicationProtocol {
 }
 
 // -----------------------------------------------------------------------------
+// Operations Enums
+// -----------------------------------------------------------------------------
+
+enum MaintenanceType {
+  preventive
+  corrective
+  predictive
+  emergency
+
+  @@map("maintenance_type")
+}
+
+enum PriorityLevel {
+  low
+  medium
+  high
+  critical
+
+  @@map("priority_level")
+}
+
+enum WorkOrderStatus {
+  draft
+  pending
+  assigned
+  in_progress
+  completed
+  cancelled
+
+  @@map("work_order_status")
+}
+
+// -----------------------------------------------------------------------------
 // Core Platform Models
 // -----------------------------------------------------------------------------
 
@@ -117,6 +150,9 @@ model Company {
   users              User[]
   equipment          Equipment[]
   devices            Device[]
+  maintenancePlans   MaintenancePlan[]
+  workOrders         WorkOrder[]
+  maintenanceLogs    MaintenanceLog[]
 
   @@map("companies")
 }
@@ -145,6 +181,9 @@ model Site {
   users       User[]
   equipment   Equipment[]
   devices     Device[]
+  maintenancePlans MaintenancePlan[]
+  workOrders       WorkOrder[]
+  maintenanceLogs  MaintenanceLog[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -216,6 +255,8 @@ model User {
   company        Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
   site           Site?      @relation(fields: [siteId], references: [id], onDelete: SetNull)
   role           Role       @relation(fields: [roleId], references: [id])
+  assignedWorkOrders WorkOrder[] @relation("WorkOrderAssignedUser")
+  maintenanceLogs    MaintenanceLog[] @relation("MaintenanceLogTechnician")
 
   @@index([companyId])
   @@index([siteId])
@@ -273,6 +314,8 @@ model Equipment {
   passport           EquipmentPassport?
   devices            Device[]
   telemetry          Telemetry[]
+  workOrders         WorkOrder[]
+  maintenanceLogs    MaintenanceLog[]
 
   @@index([companyId])
   @@index([siteId])
@@ -389,4 +432,97 @@ model SensorReading {
   @@index([telemetryId])
   @@index([sensorName, recordedAt])
   @@map("sensor_readings")
+}
+
+// -----------------------------------------------------------------------------
+// Operations Models
+// -----------------------------------------------------------------------------
+
+model MaintenancePlan {
+  id                      String   @id @default(uuid()) @db.Uuid
+  companyId               String   @map("company_id") @db.Uuid
+  siteId                  String?  @map("site_id") @db.Uuid
+  planCode                String   @unique @map("plan_code")
+  planName                String   @map("plan_name")
+  maintenanceType         MaintenanceType @map("maintenance_type")
+  frequencyDays           Int?     @map("frequency_days")
+  estimatedDurationHours  Decimal? @map("estimated_duration_hours") @db.Decimal(5, 2)
+  description             String?
+  isActive                Boolean  @default(true) @map("is_active")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  company                 Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site                    Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  workOrders              WorkOrder[]
+
+  @@index([companyId])
+  @@index([siteId])
+  @@map("maintenance_plans")
+}
+
+model WorkOrder {
+  id                  String   @id @default(uuid()) @db.Uuid
+  companyId           String   @map("company_id") @db.Uuid
+  siteId              String?  @map("site_id") @db.Uuid
+  workOrderNumber     String   @unique @map("work_order_number")
+  equipmentId         String   @map("equipment_id") @db.Uuid
+  maintenancePlanId   String?  @map("maintenance_plan_id") @db.Uuid
+  assignedTo          String?  @map("assigned_to") @db.Uuid
+  requestedBy         String?  @map("requested_by") @db.Uuid
+  approvedBy          String?  @map("approved_by") @db.Uuid
+  priority            PriorityLevel @map("priority")
+  status              WorkOrderStatus @default(draft)
+  title               String
+  description         String?
+  scheduledDate       DateTime? @map("scheduled_date")
+  startedAt           DateTime? @map("started_at")
+  completedAt         DateTime? @map("completed_at")
+  estimatedCost       Decimal?  @map("estimated_cost") @db.Decimal(12, 2)
+  actualCost          Decimal?  @map("actual_cost") @db.Decimal(12, 2)
+  downtimeHours       Decimal?  @map("downtime_hours") @db.Decimal(5, 2)
+  remarks             String?
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  company             Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site                Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  equipment           Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  maintenancePlan     MaintenancePlan? @relation(fields: [maintenancePlanId], references: [id], onDelete: SetNull)
+  assignedUser        User?    @relation("WorkOrderAssignedUser", fields: [assignedTo], references: [id], onDelete: SetNull)
+  maintenanceLogs     MaintenanceLog[]
+
+  @@index([companyId])
+  @@index([siteId])
+  @@index([equipmentId])
+  @@index([status])
+  @@map("work_orders")
+}
+
+model MaintenanceLog {
+  id                  String   @id @default(uuid()) @db.Uuid
+  companyId           String   @map("company_id") @db.Uuid
+  siteId              String?  @map("site_id") @db.Uuid
+  workOrderId         String?  @map("work_order_id") @db.Uuid
+  equipmentId         String   @map("equipment_id") @db.Uuid
+  technicianId        String?  @map("technician_id") @db.Uuid
+  maintenanceType     MaintenanceType @map("maintenance_type")
+  findings            String?
+  correctiveAction    String?  @map("corrective_action")
+  replacedParts       String?  @map("replaced_parts")
+  laborHours          Decimal? @map("labor_hours") @db.Decimal(5, 2)
+  maintenanceCost     Decimal? @map("maintenance_cost") @db.Decimal(12, 2)
+  completedAt         DateTime? @map("completed_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  company             Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site                Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  workOrder           WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  equipment           Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  technician          User?    @relation("MaintenanceLogTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([equipmentId])
+  @@index([workOrderId])
+  @@map("maintenance_logs")
 }

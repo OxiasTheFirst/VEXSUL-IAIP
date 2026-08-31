@@ -1,55 +1,62 @@
 /**
- * Work order service — see equipment-service.ts for the mock/live swap pattern.
+ * Work order service — updated to use live API (Phase 4.9).
  */
 import { endpoints } from "@/lib/platform/endpoints";
-import { workOrders, type Priority, type WorkOrderStatus } from "@/lib/mock-data";
+import { api } from "@/lib/platform/http";
+import { type Priority, type WorkOrderStatus } from "@/lib/mock-data";
 
-export type WorkOrder = (typeof workOrders)[number];
-
-const NETWORK_DELAY_MS = 220;
-function delay<T>(value: T, ms = NETWORK_DELAY_MS): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), ms));
+export interface WorkOrder {
+  id: string;
+  title: string;
+  description?: string;
+  equipmentId: string;
+  assignedTo?: string;
+  priority: Priority;
+  status: WorkOrderStatus;
+  scheduledDate?: string;
+  createdAt: string;
+  workOrderNumber: string;
+  equipment?: { id: string; assetCode: string; model: string };
+  assignedUser?: { id: string; firstName: string; lastName: string };
 }
-
-// In-memory mutable store so create/assign feel real within a session.
-let store: WorkOrder[] = [...workOrders];
-let sequence = store.length + 1;
 
 export const workOrderService = {
   /** GET /work-orders */
   async list(filters?: { status?: WorkOrderStatus; priority?: Priority }): Promise<WorkOrder[]> {
-    let rows = store;
-    if (filters?.status) rows = rows.filter((w) => w.status === filters.status);
-    if (filters?.priority) rows = rows.filter((w) => w.priority === filters.priority);
-    return delay([...rows]);
+    const params = new URLSearchParams();
+    if (filters?.status) params.append("status", filters.status);
+    if (filters?.priority) params.append("priority", filters.priority);
+    
+    const qs = params.toString();
+    const url = qs ? `${endpoints.workOrders.list}?${qs}` : endpoints.workOrders.list;
+    const res = await api.get<{ data: WorkOrder[] }>(url);
+    return res.data;
   },
 
   /** GET /work-orders/:id */
   async get(id: string): Promise<WorkOrder | undefined> {
-    return delay(store.find((w) => w.id === id));
+    try {
+      const res = await api.get<{ data: WorkOrder }>(endpoints.workOrders.detail(id));
+      return res.data;
+    } catch {
+      return undefined;
+    }
   },
 
   /** POST /work-orders */
-  async create(input: { title: string; equipment: string; assignee: string; priority: Priority; eta: string }): Promise<WorkOrder> {
-    const id = `WO-2026-${String(1183 + sequence++).padStart(5, "0")}`;
-    const record: WorkOrder = {
-      id,
-      title: input.title,
-      equipment: input.equipment,
-      assignee: input.assignee,
-      priority: input.priority,
-      status: "open",
-      created: new Date().toISOString().slice(0, 10),
-      eta: input.eta,
-    };
-    store = [record, ...store];
-    return delay(record, 400);
+  async create(input: { title: string; equipmentId: string; assigneeId?: string; priority: Priority; scheduledDate?: string }): Promise<WorkOrder> {
+    const res = await api.post<{ data: WorkOrder }>(endpoints.workOrders.create, input);
+    return res.data;
   },
 
   /** POST /work-orders/:id/assign */
-  async assign(id: string, assignee: string): Promise<WorkOrder | undefined> {
-    store = store.map((w) => (w.id === id ? { ...w, assignee } : w));
-    return delay(store.find((w) => w.id === id), 300);
+  async assign(id: string, assigneeId: string): Promise<WorkOrder | undefined> {
+    try {
+      const res = await api.post<{ data: WorkOrder }>(endpoints.workOrders.assign(id), { assigneeId });
+      return res.data;
+    } catch {
+      return undefined;
+    }
   },
 
   endpointsContract: endpoints.workOrders,

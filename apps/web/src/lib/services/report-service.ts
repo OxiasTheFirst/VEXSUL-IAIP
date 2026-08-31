@@ -181,7 +181,7 @@ export const reportService = {
         const closed = workOrders.filter((w) => w.status === "completed").length;
         summary = [
           { label: "Inspections closed", value: String(closed) },
-          { label: "Open findings", value: String(workOrders.filter((w) => w.status === "open").length) },
+          { label: "Open findings", value: String(workOrders.filter((w) => w.status === "pending").length) },
           { label: "Pass rate", value: `${Math.round((closed / workOrders.length) * 100)}%` },
         ];
         tableTitle = "Findings";

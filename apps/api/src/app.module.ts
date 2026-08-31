@@ -8,11 +8,13 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { UsersModule } from "./modules/users/users.module";
 import { RolesModule } from "./modules/roles/roles.module";
 import { DevicesModule } from "./modules/devices/devices.module";
+import { WorkOrdersModule } from "./modules/work-orders/work-orders.module";
+import { MaintenanceModule } from "./modules/maintenance/maintenance.module";
 
 /**
  * Module boundary list — see docs/architecture/BACKEND_ARCHITECTURE_V3.md
  * §3 for the full target structure.
- * HealthModule, EquipmentModule, AuthModule, UsersModule, RolesModule are active.
+ * HealthModule, EquipmentModule, AuthModule, UsersModule, RolesModule, DevicesModule, WorkOrdersModule, MaintenanceModule are active.
  */
 @Module({
   imports: [
@@ -27,6 +29,8 @@ import { DevicesModule } from "./modules/devices/devices.module";
     UsersModule,
     RolesModule,
     DevicesModule,
+    WorkOrdersModule,
+    MaintenanceModule,
   ],
 })
 export class AppModule {}

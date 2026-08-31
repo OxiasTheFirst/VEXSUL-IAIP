@@ -27,7 +27,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { equipment, workOrders } from "@/lib/mock-data";
+import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
+import { maintenanceService } from "@/lib/services/maintenance-service";
+import { type WorkOrder } from "@/lib/services/work-order-service";
+import { useEffect } from "react";
+
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -35,24 +39,6 @@ type Tone = "info" | "warning" | "danger" | "success";
 type CalEvent = { title: string; tone: Tone; time: string };
 
 // Keyed by day-of-month; the seed data represents July 2026, this build's
-// "today". Navigating to other months starts empty until scheduled.
-const seedEvents: Record<number, CalEvent[]> = {
-  2: [{ title: "PM · FLK-04021", tone: "info", time: "08:00" }],
-  4: [
-    { title: "Coolant · GEN-11002", tone: "warning", time: "10:30" },
-    { title: "PM · FLK-04030", tone: "info", time: "14:00" },
-  ],
-  7: [{ title: "Inspection · CRN-30014", tone: "danger", time: "07:00" }],
-  9: [{ title: "PM · MFG-88014", tone: "info", time: "09:00" }],
-  12: [{ title: "Firmware · Fleet", tone: "success", time: "22:00" }],
-  16: [
-    { title: "PM · WHE-22011", tone: "info", time: "13:00" },
-    { title: "Recalibration · CRN-30014", tone: "warning", time: "15:00" },
-  ],
-  22: [{ title: "Quarterly PM · 12 assets", tone: "info", time: "07:00" }],
-  25: [{ title: "Bearing swap · MFG-88014", tone: "warning", time: "11:00" }],
-};
-
 const BASE_MONTH = new Date(2026, 6, 1); // July 2026 — matches the seed data & "today" marker
 
 const scheduleSchema = z.object({
@@ -69,10 +55,51 @@ function monthKey(d: Date) {
 
 export default function Maintenance() {
   const [monthOffset, setMonthOffset] = useState(0);
-  const [eventsByMonth, setEventsByMonth] = useState<Record<string, Record<number, CalEvent[]>>>({
-    [monthKey(BASE_MONTH)]: seedEvents,
-  });
+  const [eventsByMonth, setEventsByMonth] = useState<Record<string, Record<number, CalEvent[]>>>({});
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
+  const [upcoming, setUpcoming] = useState<WorkOrder[]>([]);
+
+  const fetchSchedule = async () => {
+    try {
+      const orders = await maintenanceService.getSchedule();
+      setUpcoming(orders);
+      
+      const newEventsByMonth: Record<string, Record<number, CalEvent[]>> = {};
+      
+      orders.forEach((wo) => {
+        if (!wo.scheduledDate) return;
+        const d = new Date(wo.scheduledDate);
+        const mKey = monthKey(d);
+        const day = d.getDate();
+        
+        if (!newEventsByMonth[mKey]) newEventsByMonth[mKey] = {};
+        if (!newEventsByMonth[mKey][day]) newEventsByMonth[mKey][day] = [];
+        
+        // Map priority to tone
+        let tone: Tone = "info";
+        if (wo.priority === "critical") tone = "danger";
+        else if (wo.priority === "high") tone = "warning";
+        else if (wo.priority === "low") tone = "success";
+        
+        const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        newEventsByMonth[mKey][day].push({
+          title: `PM · ${wo.equipment?.assetCode || "Unknown"}`,
+          tone,
+          time,
+        });
+      });
+      
+      setEventsByMonth(newEventsByMonth);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    equipmentService.list().then(setEquipmentList).catch(console.error);
+    fetchSchedule();
+  }, []);
 
   const viewedMonth = useMemo(() => new Date(BASE_MONTH.getFullYear(), BASE_MONTH.getMonth() + monthOffset, 1), [monthOffset]);
   const key = monthKey(viewedMonth);
@@ -98,15 +125,36 @@ export default function Maintenance() {
   });
 
   const onSchedule = handleSubmit(async (values) => {
-    await new Promise((r) => setTimeout(r, 300));
-    setEventsByMonth((prev) => {
-      const monthEvents = { ...(prev[key] ?? {}) };
-      monthEvents[values.day] = [...(monthEvents[values.day] ?? []), { title: `PM · ${values.asset}`, tone: values.tone, time: values.time }];
-      return { ...prev, [key]: monthEvents };
-    });
-    toast.success("Maintenance scheduled", { description: `${values.asset} · ${monthLabel.split(" ")[0]} ${values.day} at ${values.time}` });
-    reset();
-    setScheduleOpen(false);
+    try {
+      const scheduledDate = new Date(viewedMonth.getFullYear(), viewedMonth.getMonth(), values.day);
+      const [hours, minutes] = values.time.split(':');
+      scheduledDate.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
+
+      // Map tone back to priority
+      let priority = "medium";
+      if (values.tone === "danger") priority = "critical";
+      else if (values.tone === "warning") priority = "high";
+      else if (values.tone === "success") priority = "low";
+
+      const eq = equipmentList.find(e => e.id === values.asset);
+
+      await maintenanceService.addSchedule({
+        equipmentId: values.asset,
+        scheduledDate: scheduledDate.toISOString(),
+        priority,
+        title: `Scheduled Maintenance - ${eq?.asset || values.asset}`
+      });
+
+      toast.success("Maintenance scheduled", { description: `${eq?.asset || values.asset} · ${monthLabel.split(" ")[0]} ${values.day} at ${values.time}` });
+      reset();
+      setScheduleOpen(false);
+      
+      // Refetch events
+      await fetchSchedule();
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to schedule maintenance");
+    }
   });
 
   const weekCounts = useMemo(() => {
@@ -160,8 +208,8 @@ export default function Maintenance() {
                         <SelectValue placeholder="Select an asset" />
                       </SelectTrigger>
                       <SelectContent>
-                        {equipment.map((e) => (
-                          <SelectItem key={e.id} value={e.asset}>
+                        {equipmentList.map((e) => (
+                          <SelectItem key={e.id} value={e.id}>
                             {e.asset} · {e.model}
                           </SelectItem>
                         ))}
@@ -303,7 +351,7 @@ export default function Maintenance() {
               <p className="text-[11px] text-muted-foreground">Next 5 scheduled interventions</p>
             </div>
             <ul className="divide-y divide-border">
-              {workOrders.slice(0, 5).map((w) => (
+              {upcoming.slice(0, 5).map((w) => (
                 <li key={w.id} className="p-4">
                   <div className="mb-1.5 flex items-center gap-2">
                     <Wrench className="h-3 w-3 text-primary" />
@@ -312,7 +360,7 @@ export default function Maintenance() {
                   </div>
                   <p className="truncate text-[13px] font-medium">{w.title}</p>
                   <p className="text-mono mt-0.5 text-[11px] text-muted-foreground">
-                    {w.equipment} · ETA {w.eta}
+                    {w.equipment?.assetCode || "Unknown"} · ETA {w.scheduledDate || "N/A"}
                   </p>
                 </li>
               ))}

@@ -19,8 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { equipment } from "@/lib/mock-data";
+import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
 import { workOrderService, type WorkOrder } from "@/lib/services/work-order-service";
+import { useEffect } from "react";
 
 const schema = z.object({
   title: z.string().min(4, "Give the work order a short, specific title"),
@@ -44,6 +45,14 @@ export function CreateWorkOrderDialog({
   defaultAsset?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
+
+  useEffect(() => {
+    if (open) {
+      equipmentService.list().then(setEquipmentList).catch(console.error);
+    }
+  }, [open]);
+
   const {
     register,
     handleSubmit,
@@ -59,10 +68,10 @@ export function CreateWorkOrderDialog({
   const onSubmit = handleSubmit(async (values) => {
     const created = await workOrderService.create({
       title: values.title,
-      equipment: values.equipmentAsset,
-      assignee: values.assignee,
+      equipmentId: values.equipmentAsset,
+      assigneeId: values.assignee,
       priority: values.priority,
-      eta: values.eta,
+      scheduledDate: values.eta,
     });
     toast.success(`${created.id} created`, { description: created.title });
     onCreated?.(created);
@@ -98,8 +107,8 @@ export function CreateWorkOrderDialog({
                 <SelectValue placeholder="Select an asset" />
               </SelectTrigger>
               <SelectContent>
-                {equipment.map((e) => (
-                  <SelectItem key={e.id} value={e.asset}>
+                {equipmentList.map((e) => (
+                  <SelectItem key={e.id} value={e.id}>
                     {e.asset} · {e.model}
                   </SelectItem>
                 ))}

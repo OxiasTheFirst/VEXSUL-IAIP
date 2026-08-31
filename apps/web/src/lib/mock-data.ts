@@ -1,6 +1,6 @@
 // Mock data for VEXSUL Industrial Intelligence Cloud Platform (Nigeria / West Africa).
 export type EquipmentStatus = "operational" | "maintenance" | "offline" | "critical";
-export type WorkOrderStatus = "open" | "in_progress" | "pending_parts" | "completed" | "cancelled";
+export type WorkOrderStatus = "draft" | "pending" | "assigned" | "in_progress" | "completed" | "cancelled";
 export type Priority = "critical" | "high" | "medium" | "low";
 
 export const company = {
@@ -53,12 +53,12 @@ export const equipment = [
 
 export const workOrders = [
   { id: "WO-2026-01184", title: "Hydraulic leak — mast cylinder", equipment: "FLK-04022", assignee: "Chioma Nwosu", priority: "high" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-22", eta: "2026-07-27" },
-  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical" as Priority, status: "open" as WorkOrderStatus, created: "2026-07-24", eta: "2026-07-26" },
-  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium" as Priority, status: "open" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-30" },
-  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high" as Priority, status: "pending_parts" as WorkOrderStatus, created: "2026-07-23", eta: "2026-07-29" },
+  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-24", eta: "2026-07-26" },
+  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-30" },
+  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-23", eta: "2026-07-29" },
   { id: "WO-2026-01188", title: "Bearing replacement — drive axle", equipment: "MFG-88014", assignee: "Samuel Adeyemi", priority: "medium" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-21", eta: "2026-07-28" },
   { id: "WO-2026-01189", title: "Firmware update — telematics module", equipment: "WHE-22011", assignee: "Amina Bello", priority: "low" as Priority, status: "completed" as WorkOrderStatus, created: "2026-07-18", eta: "2026-07-20" },
-  { id: "WO-2026-01190", title: "Battery cell diagnostic", equipment: "FLK-04030", assignee: "Chinedu Okafor", priority: "medium" as Priority, status: "open" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-31" },
+  { id: "WO-2026-01190", title: "Battery cell diagnostic", equipment: "FLK-04030", assignee: "Chinedu Okafor", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-31" },
 ];
 
 export const activity = [

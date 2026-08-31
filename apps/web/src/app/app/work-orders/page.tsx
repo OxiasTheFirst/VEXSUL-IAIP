@@ -17,23 +17,32 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { equipment, workOrders as initialWorkOrders, type Priority, type WorkOrderStatus } from "@/lib/mock-data";
-import type { WorkOrder } from "@/lib/services/work-order-service";
+import { type Priority, type WorkOrderStatus } from "@/lib/mock-data";
+import { workOrderService, type WorkOrder } from "@/lib/services/work-order-service";
+import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
+import { useEffect } from "react";
 
 const tabDefs: { id: "all" | WorkOrderStatus; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "open", label: "Open" },
+  { id: "pending", label: "Pending" },
+  { id: "assigned", label: "Assigned" },
   { id: "in_progress", label: "In Progress" },
-  { id: "pending_parts", label: "Pending Parts" },
   { id: "completed", label: "Completed" },
 ];
-
 const allPriorities: Priority[] = ["low", "medium", "high", "critical"];
-const branchOf = (assetName: string) => equipment.find((e) => e.asset === assetName)?.branch ?? "Unassigned";
 
 function exportRows(rows: WorkOrder[], filename: string) {
   const header = "ID,Title,Equipment,Assignee,Priority,Status,Created,ETA";
-  const body = rows.map((w) => [w.id, w.title, w.equipment, w.assignee, w.priority, w.status, w.created, w.eta].map((v) => JSON.stringify(v)).join(","));
+  const body = rows.map((w) => [
+    w.id,
+    w.title,
+    w.equipment?.assetCode || "Unknown",
+    w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned",
+    w.priority,
+    w.status,
+    w.createdAt,
+    w.scheduledDate || "N/A"
+  ].map((v) => JSON.stringify(v)).join(","));
   const csv = [header, ...body].join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -47,9 +56,17 @@ function exportRows(rows: WorkOrder[], filename: string) {
 }
 
 export default function WorkOrdersPage() {
-  const [orders, setOrders] = useState<WorkOrder[]>(initialWorkOrders);
+  const [orders, setOrders] = useState<WorkOrder[]>([]);
+  const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
   const [tab, setTab] = useState<"all" | WorkOrderStatus>("all");
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    equipmentService.list().then(setEquipmentList).catch(console.error);
+    workOrderService.list().then(setOrders).catch(console.error);
+  }, []);
+
+  const branchOf = (assetName: string) => equipmentList.find((e) => e.asset === assetName)?.branch ?? "Unassigned";
   const [priorities, setPriorities] = useState<Priority[]>(allPriorities);
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
@@ -57,21 +74,21 @@ export default function WorkOrdersPage() {
   const [visibleCols, setVisibleCols] = useState({ created: true, eta: true });
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const allBranches = useMemo(() => Array.from(new Set(equipment.map((e) => e.branch))), []);
-  const allAssignees = useMemo(() => Array.from(new Set(orders.map((w) => w.assignee))), [orders]);
+  const allBranches = useMemo(() => Array.from(new Set(equipmentList.map((e) => e.branch ?? "Unassigned"))), [equipmentList]);
+  const allAssignees = useMemo(() => Array.from(new Set(orders.map((w) => w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned"))), [orders]);
 
   const rows = useMemo(() => {
     let r = orders.filter((w) => tab === "all" || w.status === tab);
     if (search.trim()) {
       const q = search.toLowerCase();
-      r = r.filter((w) => w.title.toLowerCase().includes(q) || w.equipment.toLowerCase().includes(q) || w.id.toLowerCase().includes(q));
+      r = r.filter((w) => w.title.toLowerCase().includes(q) || (w.equipment?.assetCode || "").toLowerCase().includes(q) || w.id.toLowerCase().includes(q));
     }
     r = r.filter((w) => priorities.includes(w.priority));
-    if (selectedBranches.length) r = r.filter((w) => selectedBranches.includes(branchOf(w.equipment)));
-    if (selectedAssignees.length) r = r.filter((w) => selectedAssignees.includes(w.assignee));
-    r = [...r].sort((a, b) => (sort === "newest" ? b.created.localeCompare(a.created) : a.created.localeCompare(b.created)));
+    if (selectedBranches.length) r = r.filter((w) => selectedBranches.includes(branchOf(w.equipment?.assetCode || "")));
+    if (selectedAssignees.length) r = r.filter((w) => selectedAssignees.includes(w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned"));
+    r = [...r].sort((a, b) => (sort === "newest" ? b.createdAt.localeCompare(a.createdAt) : a.createdAt.localeCompare(b.createdAt)));
     return r;
-  }, [orders, tab, search, priorities, selectedBranches, selectedAssignees, sort]);
+  }, [orders, tab, search, priorities, selectedBranches, selectedAssignees, sort, equipmentList]);
 
   const tabs = tabDefs.map((t) => ({ ...t, count: t.id === "all" ? orders.length : orders.filter((w) => w.status === t.id).length }));
 
@@ -267,13 +284,13 @@ export default function WorkOrdersPage() {
                 key={w.id}
                 eyebrow={w.id}
                 title={w.title}
-                meta={w.equipment}
+                meta={w.equipment?.assetCode || "Unknown"}
                 status={<StatusChip tone={w.priority === "critical" ? "critical-p" : w.priority} />}
                 fields={[
-                  { label: "Assignee", value: w.assignee },
+                  { label: "Assignee", value: w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned" },
                   { label: "Status", value: <StatusChip tone={w.status} /> },
-                  { label: "Created", value: <span className="text-mono">{w.created}</span> },
-                  { label: "ETA", value: <span className="text-mono">{w.eta}</span> },
+                  { label: "Created", value: <span className="text-mono">{w.createdAt}</span> },
+                  { label: "ETA", value: <span className="text-mono">{w.scheduledDate || "N/A"}</span> },
                 ]}
               />
             ))}
@@ -318,13 +335,13 @@ export default function WorkOrdersPage() {
                       <div className="text-mono text-[11px] text-primary">{w.id}</div>
                       <div className="mt-0.5 font-medium text-foreground">{w.title}</div>
                     </td>
-                    <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.equipment}</td>
+                    <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.equipment?.assetCode || "Unknown"}</td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1.5">
                         <div className="grid h-5 w-5 place-items-center rounded-full bg-primary/15 text-[9px] font-semibold text-primary ring-1 ring-inset ring-primary/25">
-                          {w.assignee.split(" ").map((p) => p[0]).join("")}
+                          {w.assignedUser ? w.assignedUser.firstName[0] + w.assignedUser.lastName[0] : "?"}
                         </div>
-                        <span className="text-muted-foreground">{w.assignee}</span>
+                        <span className="text-muted-foreground">{w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned"}</span>
                       </div>
                     </td>
                     <td className="px-3 py-3">
@@ -333,8 +350,8 @@ export default function WorkOrdersPage() {
                     <td className="px-3 py-3">
                       <StatusChip tone={w.status} />
                     </td>
-                    {visibleCols.created && <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.created}</td>}
-                    {visibleCols.eta && <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.eta}</td>}
+                    {visibleCols.created && <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.createdAt}</td>}
+                    {visibleCols.eta && <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.scheduledDate || "N/A"}</td>}
                   </tr>
                 ))}
               </tbody>
