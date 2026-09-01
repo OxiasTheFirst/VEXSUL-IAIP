@@ -14,6 +14,7 @@ import { TelemetryModule } from "./modules/telemetry/telemetry.module";
 import { QueuesModule } from "./infrastructure/queues/queues.module";
 import { VerificationQueueModule } from "./infrastructure/queues/verification/verification-queue.module";
 import { IotModule } from "./infrastructure/iot/iot.module";
+import { WebsocketsModule } from "./infrastructure/websockets/websockets.module";
 
 /**
  * Module boundary list — see docs/architecture/BACKEND_ARCHITECTURE_V3.md

@@ -8,6 +8,9 @@
  * with a WebSocket/MQTT bridge — no UI component changes required.
  */
 import { platformConfig, type Topic } from "./config";
+import { topics } from "./config";
+import { io, Socket } from "socket.io-client";
+import { authStore } from "./auth";
 
 export type RealtimeMessage<T = unknown> = {
   topic: Topic;
@@ -62,6 +65,8 @@ class SimulationTransport implements RealtimeTransport {
   }
 }
 
+
+
 /**
  * Placeholder for the production transport. Implement against
  * `platformConfig.websocketUrl` (telemetry fan-out) and `mqttUrl` (device
@@ -69,24 +74,65 @@ class SimulationTransport implements RealtimeTransport {
  */
 class LiveTransport implements RealtimeTransport {
   readonly name = "live";
-  private socket: WebSocket | null = null;
+  private socket: Socket | null = null;
+  private token: string | null = null;
 
   connect() {
-    if (this.socket || !platformConfig.websocketUrl || typeof window === "undefined") return;
-    this.socket = new WebSocket(platformConfig.websocketUrl);
-    this.socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(event.data) as RealtimeMessage;
-        bus.emit(message.topic, message.payload);
-      } catch {
-        /* ignore malformed frames */
-      }
-    };
+    if (!platformConfig.websocketUrl || typeof window === "undefined") return;
+
+    // Fetch the current token
+    const currentToken = authStore.getSession()?.accessToken || null;
+
+    if (this.socket) {
+       // If socket exists but token changed, disconnect and reconnect
+       if (this.token !== currentToken) {
+           this.socket.disconnect();
+       } else {
+           if (this.socket.disconnected) {
+               this.socket.connect();
+           }
+           return;
+       }
+    }
+
+    if (!currentToken) return;
+
+    this.token = currentToken;
+    this.socket = io(platformConfig.websocketUrl, {
+      auth: { token: currentToken },
+      transports: ["websocket"],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+    });
+
+    this.socket.on("connect", () => {
+      console.log(`[WebSocket] Connected successfully`);
+    });
+
+    this.socket.on("disconnect", (reason) => {
+      console.log(`[WebSocket] Disconnected: ${reason}`);
+    });
+
+    this.socket.on("connect_error", (err) => {
+      console.error(`[WebSocket] Connection error:`, err);
+    });
+
+    // Listen to standard VEXSUL telemetry topics
+    this.socket.on("vexsul/telemetry", (payload) => {
+      bus.emit(topics.telemetry, payload);
+    });
+
+    this.socket.on("vexsul/device/alerts", (payload) => {
+      bus.emit(topics.deviceAlerts, payload);
+    });
   }
 
   disconnect() {
-    this.socket?.close();
+    this.socket?.disconnect();
     this.socket = null;
+    this.token = null;
   }
 
   subscribe<T>(topic: Topic, handler: RealtimeHandler<T>) {
@@ -95,7 +141,7 @@ class LiveTransport implements RealtimeTransport {
   }
 
   publish<T>(topic: Topic, payload: T) {
-    this.socket?.send(JSON.stringify({ topic, payload }));
+    this.socket?.emit(topic, payload);
   }
 }
 

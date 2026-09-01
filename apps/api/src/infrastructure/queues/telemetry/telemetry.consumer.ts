@@ -4,12 +4,16 @@ import { Job } from "bullmq";
 import { QUEUE_TELEMETRY } from "../queue.constants";
 import { PrismaService } from "../../../common/prisma/prisma.service";
 import { TelemetryJobPayload } from "./telemetry.producer";
+import { TelemetryGateway } from "../../websockets/telemetry.gateway";
 
 @Processor(QUEUE_TELEMETRY)
 export class TelemetryConsumer extends WorkerHost {
   private readonly logger = new Logger(TelemetryConsumer.name);
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gateway: TelemetryGateway,
+  ) {
     super();
   }
 
@@ -70,6 +74,22 @@ export class TelemetryConsumer extends WorkerHost {
           },
         });
       });
+
+      // 3. Broadcast to websockets
+      const telemetryFrame = {
+        equipmentId: device.equipmentId!,
+        recordedAt: recordedAt.toISOString(),
+        readings: {
+          [payload.measurementType]: {
+            sensor: payload.measurementType,
+            value: payload.value,
+            unit: payload.unit,
+            type: payload.measurementType,
+          }
+        }
+      };
+
+      this.gateway.server.to(`company:${topicContext.companyCode}`).emit("vexsul/telemetry", telemetryFrame);
 
       this.logger.log(`Successfully processed telemetry for device ${topicContext.deviceCode}`);
       return { success: true, processedAt: new Date().toISOString() };
