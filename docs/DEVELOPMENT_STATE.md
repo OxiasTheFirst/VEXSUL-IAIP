@@ -9,11 +9,12 @@ before trusting it blindly, per the Continuation Rule below.
 
 ## Current phase
 
-**Phase 4: Backend Implementation — Identity & Access Management (Authentication + RBAC) Milestone Complete.**
+**Phase 4: Backend Implementation — Data Ingestion, Rules & Broadcast Milestone Complete.**
 Scope implemented:
 - **Core Platform & Industrial Assets Database Schema (`packages/database/prisma/schema.prisma`)**:
   - Core Platform models: `companies`, `sites`, `roles`, `permissions`, `role_permissions`, `users`
   - Industrial Assets models: `equipment_categories`, `equipment`, `equipment_passports`, `device_types`, `devices`, `telemetry`, `sensor_readings`
+  - Business Intelligence models: `alerts`, `notifications`, `reports`, `report_exports`, `analytics_snapshots`
   - Industrial Assets enums: `equipment_status`, `equipment_health`, `device_status`, `communication_protocol`
   - Core Platform enums: `company_status`, `user_status`
 - **Authentication & RBAC NestJS Modules (`apps/api/src/modules/auth/`, `users/`, `roles/`)**:
@@ -31,11 +32,13 @@ Scope implemented:
   - NestJS bootstrap with `/api/v1` prefix, ConfigModule, lazy PrismaService, Health check (`GET /api/v1/health`)
   - VEXSUL branding & logo integration in `apps/web`
   - Redis & BullMQ Queues infrastructure foundation (`QueuesModule`, `@nestjs/bullmq`)
+  - AWS IoT Core integration and WebSockets Gateway via `Socket.IO`
+  - Notifications & Alerts event-driven triggers
+  - Reporting & Analytics infrastructure and models
+  - Dedicated Simulation engine setup in `apps/simulation`
 
 **Strictly Not Started / Protected**:
-- NestJS WebSockets gateway
 - Amazon S3 document storage integration
-- Reports & analytics backend
 
 ## Current status
 
@@ -65,12 +68,19 @@ Scope implemented:
   - `GET /api/v1/work-orders` -> active
   - `GET /api/v1/telemetry/:equipmentId/history` -> active
   - `GET /api/v1/telemetry/:deviceId/sensors` -> active
+  - `GET /api/v1/notifications` -> active
+  - `PATCH /api/v1/notifications/:id/read` -> active
+  - `POST /api/v1/reports` -> active
+  - `GET /api/v1/reports` -> active
+  - `POST /api/v1/reports/analytics/snapshot` -> active
+  - `GET /api/v1/reports/analytics/snapshots` -> active
 - **`apps/api` IoT Infrastructure** -> active:
   - `IotModule` (MQTT connection logic with graceful degradation)
   - `TelemetryQueueModule` (`@nestjs/bullmq` integration for telemetry ingestion)
-- **`packages/database`** — Prisma schema updated with all Core Platform and Industrial Assets models and enums.
+  - `WebsocketsModule` (Socket.IO telemetry broadcast and JWT auth gateway)
+- **`packages/database`** — Prisma schema updated with all Core Platform, Industrial Assets, and Business Intelligence models and enums.
 - **`packages/api-contracts` & `packages/shared`** — shared types and contracts intact.
-- **`apps/simulation` & `infrastructure/`** — scaffolding intact.
+- **`apps/simulation`** — Node.js IoT simulator implemented and configured to publish to MQTT.
 
 ## Completed work (cumulative, all phases)
 

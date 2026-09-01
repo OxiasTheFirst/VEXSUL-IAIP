@@ -153,6 +153,10 @@ model Company {
   maintenancePlans   MaintenancePlan[]
   workOrders         WorkOrder[]
   maintenanceLogs    MaintenanceLog[]
+  alerts             Alert[]
+  notifications      Notification[]
+  reports            Report[]
+  analyticsSnapshots AnalyticsSnapshot[]
 
   @@map("companies")
 }
@@ -184,6 +188,7 @@ model Site {
   maintenancePlans MaintenancePlan[]
   workOrders       WorkOrder[]
   maintenanceLogs  MaintenanceLog[]
+  alerts           Alert[]
 
   @@unique([companyId, code])
   @@index([companyId])
@@ -257,6 +262,7 @@ model User {
   role           Role       @relation(fields: [roleId], references: [id])
   assignedWorkOrders WorkOrder[] @relation("WorkOrderAssignedUser")
   maintenanceLogs    MaintenanceLog[] @relation("MaintenanceLogTechnician")
+  generatedReports   Report[] @relation("ReportGenerator")
 
   @@index([companyId])
   @@index([siteId])
@@ -316,6 +322,7 @@ model Equipment {
   telemetry          Telemetry[]
   workOrders         WorkOrder[]
   maintenanceLogs    MaintenanceLog[]
+  alerts             Alert[]
 
   @@index([companyId])
   @@index([siteId])
@@ -525,4 +532,167 @@ model MaintenanceLog {
   @@index([equipmentId])
   @@index([workOrderId])
   @@map("maintenance_logs")
+}
+
+// -----------------------------------------------------------------------------
+// Business Intelligence Enums
+// -----------------------------------------------------------------------------
+
+enum AlertPriority {
+  low
+  medium
+  high
+  critical
+
+  @@map("alert_priority")
+}
+
+enum AlertStatus {
+  active
+  acknowledged
+  resolved
+
+  @@map("alert_status")
+}
+
+enum NotificationChannel {
+  in_app
+  email
+  sms
+  push
+
+  @@map("notification_channel")
+}
+
+enum NotificationStatus {
+  pending
+  sent
+  delivered
+  failed
+  read
+
+  @@map("notification_status")
+}
+
+enum ReportType {
+  maintenance
+  inspection
+  equipment
+  inventory
+  analytics
+  compliance
+
+  @@map("report_type")
+}
+
+// -----------------------------------------------------------------------------
+// Business Intelligence Models
+// -----------------------------------------------------------------------------
+
+model Alert {
+  id               String        @id @default(uuid()) @db.Uuid
+  companyId        String        @map("company_id") @db.Uuid
+  siteId           String?       @map("site_id") @db.Uuid
+  equipmentId      String?       @map("equipment_id") @db.Uuid
+  alertCode        String        @unique @map("alert_code")
+  title            String
+  description      String?
+  priority         AlertPriority
+  status           AlertStatus   @default(active)
+  sourceModule     String        @map("source_module")
+  triggerCondition String?       @map("trigger_condition")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  acknowledgedAt   DateTime?     @map("acknowledged_at")
+  resolvedAt       DateTime?     @map("resolved_at")
+
+  company          Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site             Site?         @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  equipment        Equipment?    @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  notifications    Notification[]
+
+  @@index([companyId])
+  @@index([siteId])
+  @@index([equipmentId])
+  @@index([status])
+  @@map("alerts")
+}
+
+model Notification {
+  id                  String             @id @default(uuid()) @db.Uuid
+  companyId           String             @map("company_id") @db.Uuid
+  alertId             String?            @map("alert_id") @db.Uuid
+  title               String
+  message             String
+  channel             NotificationChannel
+  status              NotificationStatus @default(pending)
+  recipientType       String             @map("recipient_type")
+  recipientIdentifier String             @map("recipient_identifier")
+  scheduledAt         DateTime?          @map("scheduled_at")
+  sentAt              DateTime?          @map("sent_at")
+  readAt              DateTime?          @map("read_at")
+  createdAt           DateTime           @default(now()) @map("created_at")
+
+  company             Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  alert               Alert?             @relation(fields: [alertId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([alertId])
+  @@index([status])
+  @@map("notifications")
+}
+
+model Report {
+  id             String       @id @default(uuid()) @db.Uuid
+  companyId      String       @map("company_id") @db.Uuid
+  reportCode     String       @unique @map("report_code")
+  reportName     String       @map("report_name")
+  reportType     ReportType   @map("report_type")
+  generatedBy    String?      @map("generated_by") @db.Uuid
+  format         String
+  description    String?
+  generatedAt    DateTime     @default(now()) @map("generated_at")
+
+  company        Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator        User?        @relation("ReportGenerator", fields: [generatedBy], references: [id], onDelete: SetNull)
+  reportExports  ReportExport[]
+
+  @@index([companyId])
+  @@map("reports")
+}
+
+model ReportExport {
+  id             String    @id @default(uuid()) @db.Uuid
+  reportId       String    @map("report_id") @db.Uuid
+  exportFormat   String    @map("export_format")
+  fileName       String    @map("file_name")
+  fileSizeMb     Decimal?  @map("file_size_mb") @db.Decimal(10, 4)
+  downloadCount  Int       @default(0) @map("download_count")
+  exportedAt     DateTime  @default(now()) @map("exported_at")
+
+  report         Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@map("report_exports")
+}
+
+model AnalyticsSnapshot {
+  id                       String   @id @default(uuid()) @db.Uuid
+  companyId                String   @map("company_id") @db.Uuid
+  snapshotDate             DateTime @map("snapshot_date")
+  totalAssets              Int      @map("total_assets")
+  activeAssets             Int      @map("active_assets")
+  assetsUnderMaintenance   Int      @map("assets_under_maintenance")
+  completedWorkOrders      Int      @map("completed_work_orders")
+  openWorkOrders           Int      @map("open_work_orders")
+  criticalAlerts           Int      @map("critical_alerts")
+  uptimePercentage         Decimal  @map("uptime_percentage") @db.Decimal(5, 2)
+  averageHealthScore       Decimal  @map("average_health_score") @db.Decimal(5, 2)
+  averageResponseTime      Decimal? @map("average_response_time") @db.Decimal(10, 2)
+  monthlyCost              Decimal? @map("monthly_cost") @db.Decimal(12, 2)
+  createdAt                DateTime @default(now()) @map("created_at")
+
+  company                  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, snapshotDate])
+  @@map("analytics_snapshots")
 }

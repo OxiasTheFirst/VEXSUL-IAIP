@@ -16,10 +16,13 @@ import { VerificationQueueModule } from "./infrastructure/queues/verification/ve
 import { IotModule } from "./infrastructure/iot/iot.module";
 import { WebsocketsModule } from "./infrastructure/websockets/websockets.module";
 
+import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { ReportsModule } from "./modules/reports/reports.module";
+
 /**
  * Module boundary list — see docs/architecture/BACKEND_ARCHITECTURE_V3.md
  * §3 for the full target structure.
- * HealthModule, EquipmentModule, AuthModule, UsersModule, RolesModule, DevicesModule, WorkOrdersModule, MaintenanceModule, TelemetryModule are active.
+ * HealthModule, EquipmentModule, AuthModule, UsersModule, RolesModule, DevicesModule, WorkOrdersModule, MaintenanceModule, TelemetryModule, NotificationsModule, ReportsModule are active.
  */
 @Module({
   imports: [
@@ -31,6 +34,7 @@ import { WebsocketsModule } from "./infrastructure/websockets/websockets.module"
     QueuesModule,
     VerificationQueueModule,
     IotModule,
+    WebsocketsModule,
     HealthModule,
     EquipmentModule,
     AuthModule,
@@ -40,6 +44,8 @@ import { WebsocketsModule } from "./infrastructure/websockets/websockets.module"
     WorkOrdersModule,
     MaintenanceModule,
     TelemetryModule,
+    NotificationsModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

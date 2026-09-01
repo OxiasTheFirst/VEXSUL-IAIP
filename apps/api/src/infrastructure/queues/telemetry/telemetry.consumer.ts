@@ -91,6 +91,40 @@ export class TelemetryConsumer extends WorkerHost {
 
       this.gateway.server.to(`company:${topicContext.companyCode}`).emit("vexsul/telemetry", telemetryFrame);
 
+      // 4. Threshold checking for Alerts
+      if (payload.measurementType === 'temperature' && payload.value > 80) {
+        this.logger.warn(`Temperature threshold breached for device ${topicContext.deviceCode}: ${payload.value}`);
+        
+        const alert = await this.prisma.client.alert.create({
+          data: {
+            companyId: device.companyId,
+            siteId: device.siteId,
+            equipmentId: device.equipmentId,
+            alertCode: `TEMP_HIGH_${Date.now()}`,
+            title: 'High Temperature Detected',
+            description: `Temperature reached ${payload.value}${payload.unit}`,
+            priority: 'high',
+            sourceModule: 'telemetry',
+            triggerCondition: 'temperature > 80',
+          }
+        });
+
+        await this.prisma.client.notification.create({
+          data: {
+            companyId: device.companyId,
+            alertId: alert.id,
+            title: alert.title,
+            message: alert.description || '',
+            channel: 'in_app',
+            recipientType: 'company_admins',
+            recipientIdentifier: device.companyId,
+          }
+        });
+        
+        // Broadcast alert notification via WebSocket
+        this.gateway.server.to(`company:${topicContext.companyCode}`).emit("vexsul/alert", alert);
+      }
+
       this.logger.log(`Successfully processed telemetry for device ${topicContext.deviceCode}`);
       return { success: true, processedAt: new Date().toISOString() };
     } catch (error) {
