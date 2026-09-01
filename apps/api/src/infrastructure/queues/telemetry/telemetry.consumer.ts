@@ -88,8 +88,7 @@ export class TelemetryConsumer extends WorkerHost {
           }
         }
       };
-
-      this.gateway.server.to(`company:${topicContext.companyCode}`).emit("vexsul/telemetry", telemetryFrame);
+      this.gateway.server.to(`company:${device.companyId}`).emit("vexsul/telemetry", telemetryFrame);
 
       // 4. Threshold checking for Alerts
       if (payload.measurementType === 'temperature' && payload.value > 80) {

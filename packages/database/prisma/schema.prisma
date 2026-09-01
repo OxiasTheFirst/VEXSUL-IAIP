@@ -125,26 +125,26 @@ enum WorkOrderStatus {
 // -----------------------------------------------------------------------------
 
 model Company {
-  id                 String        @id @default(uuid()) @db.Uuid
-  name               String
-  code               String        @unique
-  email              String?
-  phone              String?
-  website            String?
-  industry           String?
-  country             String?
-  state              String?
-  city               String?
-  address            String?
-  logoUrl            String?       @map("logo_url")
-  subscriptionPlan   String?       @map("subscription_plan")
-  status             CompanyStatus @default(active)
-  metadata           Json?
-  createdAt          DateTime      @default(now()) @map("created_at")
-  updatedAt          DateTime      @updatedAt @map("updated_at")
-  deletedAt          DateTime?     @map("deleted_at")
-  createdBy          String?       @map("created_by") @db.Uuid
-  updatedBy          String?       @map("updated_by") @db.Uuid
+  id               String        @id @default(uuid()) @db.Uuid
+  name             String
+  code             String        @unique
+  email            String?
+  phone            String?
+  website          String?
+  industry         String?
+  country          String?
+  state            String?
+  city             String?
+  address          String?
+  logoUrl          String?       @map("logo_url")
+  subscriptionPlan String?       @map("subscription_plan")
+  status           CompanyStatus @default(active)
+  metadata         Json?
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  deletedAt        DateTime?     @map("deleted_at")
+  createdBy        String?       @map("created_by") @db.Uuid
+  updatedBy        String?       @map("updated_by") @db.Uuid
 
   sites              Site[]
   users              User[]
@@ -181,10 +181,10 @@ model Site {
   createdBy   String?   @map("created_by") @db.Uuid
   updatedBy   String?   @map("updated_by") @db.Uuid
 
-  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  users       User[]
-  equipment   Equipment[]
-  devices     Device[]
+  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  users            User[]
+  equipment        Equipment[]
+  devices          Device[]
   maintenancePlans MaintenancePlan[]
   workOrders       WorkOrder[]
   maintenanceLogs  MaintenanceLog[]
@@ -203,8 +203,8 @@ model Role {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  users             User[]
-  rolePermissions   RolePermission[]
+  users           User[]
+  rolePermissions RolePermission[]
 
   @@map("roles")
 }
@@ -257,12 +257,12 @@ model User {
   createdBy      String?    @map("created_by") @db.Uuid
   updatedBy      String?    @map("updated_by") @db.Uuid
 
-  company        Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  site           Site?      @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  role           Role       @relation(fields: [roleId], references: [id])
-  assignedWorkOrders WorkOrder[] @relation("WorkOrderAssignedUser")
+  company            Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site               Site?            @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  role               Role             @relation(fields: [roleId], references: [id])
+  assignedWorkOrders WorkOrder[]      @relation("WorkOrderAssignedUser")
   maintenanceLogs    MaintenanceLog[] @relation("MaintenanceLogTechnician")
-  generatedReports   Report[] @relation("ReportGenerator")
+  generatedReports   Report[]         @relation("ReportGenerator")
 
   @@index([companyId])
   @@index([siteId])
@@ -282,47 +282,47 @@ model EquipmentCategory {
   color       String?
   createdAt   DateTime @default(now()) @map("created_at")
 
-  equipment   Equipment[]
+  equipment Equipment[]
 
   @@map("equipment_categories")
 }
 
 model Equipment {
-  id                 String          @id @default(uuid()) @db.Uuid
-  companyId          String?         @map("company_id") @db.Uuid
-  siteId             String?         @map("site_id") @db.Uuid
-  categoryId         String          @map("category_id") @db.Uuid
-  assetCode          String          @unique @map("asset_code")
-  serialNumber       String          @unique @map("serial_number")
-  manufacturer       String
-  model              String
-  manufactureYear    Int?            @map("manufacture_year")
-  purchaseDate       DateTime?       @map("purchase_date")
-  installationDate   DateTime?       @map("installation_date")
-  warrantyExpiry     DateTime?       @map("warranty_expiry")
-  currentLocation    String?         @map("current_location")
-  operationalStatus  EquipmentStatus @default(active) @map("operational_status")
-  healthStatus       EquipmentHealth @default(good) @map("health_status")
-  runtimeHours       Decimal         @default(0) @map("runtime_hours") @db.Decimal(10, 2)
-  batteryLevel       Decimal?        @map("battery_level") @db.Decimal(5, 2)
-  fuelLevel          Decimal?        @map("fuel_level") @db.Decimal(5, 2)
-  imageUrl           String?         @map("image_url")
-  notes              String?
-  createdAt          DateTime        @default(now()) @map("created_at")
-  updatedAt          DateTime        @updatedAt @map("updated_at")
-  deletedAt          DateTime?       @map("deleted_at")
-  createdBy          String?         @map("created_by") @db.Uuid
-  updatedBy          String?         @map("updated_by") @db.Uuid
+  id                String          @id @default(uuid()) @db.Uuid
+  companyId         String?         @map("company_id") @db.Uuid
+  siteId            String?         @map("site_id") @db.Uuid
+  categoryId        String          @map("category_id") @db.Uuid
+  assetCode         String          @unique @map("asset_code")
+  serialNumber      String          @unique @map("serial_number")
+  manufacturer      String
+  model             String
+  manufactureYear   Int?            @map("manufacture_year")
+  purchaseDate      DateTime?       @map("purchase_date")
+  installationDate  DateTime?       @map("installation_date")
+  warrantyExpiry    DateTime?       @map("warranty_expiry")
+  currentLocation   String?         @map("current_location")
+  operationalStatus EquipmentStatus @default(active) @map("operational_status")
+  healthStatus      EquipmentHealth @default(good) @map("health_status")
+  runtimeHours      Decimal         @default(0) @map("runtime_hours") @db.Decimal(10, 2)
+  batteryLevel      Decimal?        @map("battery_level") @db.Decimal(5, 2)
+  fuelLevel         Decimal?        @map("fuel_level") @db.Decimal(5, 2)
+  imageUrl          String?         @map("image_url")
+  notes             String?
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  deletedAt         DateTime?       @map("deleted_at")
+  createdBy         String?         @map("created_by") @db.Uuid
+  updatedBy         String?         @map("updated_by") @db.Uuid
 
-  company            Company?        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  site               Site?           @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  category           EquipmentCategory @relation(fields: [categoryId], references: [id])
-  passport           EquipmentPassport?
-  devices            Device[]
-  telemetry          Telemetry[]
-  workOrders         WorkOrder[]
-  maintenanceLogs    MaintenanceLog[]
-  alerts             Alert[]
+  company         Company?           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site            Site?              @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  category        EquipmentCategory  @relation(fields: [categoryId], references: [id])
+  passport        EquipmentPassport?
+  devices         Device[]
+  telemetry       Telemetry[]
+  workOrders      WorkOrder[]
+  maintenanceLogs MaintenanceLog[]
+  alerts          Alert[]
 
   @@index([companyId])
   @@index([siteId])
@@ -347,7 +347,7 @@ model EquipmentPassport {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  equipment        Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
 
   @@map("equipment_passports")
 }
@@ -359,35 +359,35 @@ model DeviceType {
   description String?
   createdAt   DateTime              @default(now()) @map("created_at")
 
-  devices     Device[]
+  devices Device[]
 
   @@map("device_types")
 }
 
 model Device {
-  id              String        @id @default(uuid()) @db.Uuid
-  companyId       String        @map("company_id") @db.Uuid
-  siteId          String?       @map("site_id") @db.Uuid
-  equipmentId     String?       @map("equipment_id") @db.Uuid
-  deviceTypeId    String        @map("device_type_id") @db.Uuid
-  deviceName      String        @map("device_name")
-  deviceCode      String        @unique @map("device_code")
-  macAddress      String?       @map("mac_address")
-  firmwareVersion String?       @map("firmware_version")
-  hardwareVersion String?       @map("hardware_version")
-  status          DeviceStatus  @default(online)
-  batteryLevel    Decimal?      @map("battery_level") @db.Decimal(5, 2)
-  signalStrength  Int?          @map("signal_strength")
-  lastSeen        DateTime?     @map("last_seen")
-  mqttTopic       String?       @map("mqtt_topic")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
+  id              String       @id @default(uuid()) @db.Uuid
+  companyId       String       @map("company_id") @db.Uuid
+  siteId          String?      @map("site_id") @db.Uuid
+  equipmentId     String?      @map("equipment_id") @db.Uuid
+  deviceTypeId    String       @map("device_type_id") @db.Uuid
+  deviceName      String       @map("device_name")
+  deviceCode      String       @unique @map("device_code")
+  macAddress      String?      @map("mac_address")
+  firmwareVersion String?      @map("firmware_version")
+  hardwareVersion String?      @map("hardware_version")
+  status          DeviceStatus @default(online)
+  batteryLevel    Decimal?     @map("battery_level") @db.Decimal(5, 2)
+  signalStrength  Int?         @map("signal_strength")
+  lastSeen        DateTime?    @map("last_seen")
+  mqttTopic       String?      @map("mqtt_topic")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
 
-  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  site            Site?         @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  equipment       Equipment?    @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
-  deviceType      DeviceType    @relation(fields: [deviceTypeId], references: [id])
-  telemetry       Telemetry[]
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site       Site?       @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  equipment  Equipment?  @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  deviceType DeviceType  @relation(fields: [deviceTypeId], references: [id])
+  telemetry  Telemetry[]
 
   @@index([companyId])
   @@index([siteId])
@@ -398,23 +398,23 @@ model Device {
 }
 
 model Telemetry {
-  id           String          @id @default(uuid()) @db.Uuid
-  equipmentId  String          @map("equipment_id") @db.Uuid
-  deviceId     String          @map("device_id") @db.Uuid
-  recordedAt   DateTime        @default(now()) @map("recorded_at")
-  battery      Decimal?        @db.Decimal(5, 2)
-  voltage      Decimal?        @db.Decimal(8, 2)
-  current      Decimal?        @db.Decimal(8, 2)
-  vibration    Decimal?        @db.Decimal(8, 2)
-  temperature  Decimal?        @db.Decimal(6, 2)
-  humidity     Decimal?        @db.Decimal(5, 2)
-  speed        Decimal?        @db.Decimal(8, 2)
-  runtimeHours Decimal?        @map("runtime_hours") @db.Decimal(10, 2)
-  latitude     Decimal?        @db.Decimal(9, 6)
-  longitude    Decimal?        @db.Decimal(9, 6)
+  id           String   @id @default(uuid()) @db.Uuid
+  equipmentId  String   @map("equipment_id") @db.Uuid
+  deviceId     String   @map("device_id") @db.Uuid
+  recordedAt   DateTime @default(now()) @map("recorded_at")
+  battery      Decimal? @db.Decimal(5, 2)
+  voltage      Decimal? @db.Decimal(8, 2)
+  current      Decimal? @db.Decimal(8, 2)
+  vibration    Decimal? @db.Decimal(8, 2)
+  temperature  Decimal? @db.Decimal(6, 2)
+  humidity     Decimal? @db.Decimal(5, 2)
+  speed        Decimal? @db.Decimal(8, 2)
+  runtimeHours Decimal? @map("runtime_hours") @db.Decimal(10, 2)
+  latitude     Decimal? @db.Decimal(9, 6)
+  longitude    Decimal? @db.Decimal(9, 6)
 
-  equipment    Equipment       @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
-  device       Device          @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  equipment      Equipment       @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  device         Device          @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   sensorReadings SensorReading[]
 
   @@index([equipmentId, recordedAt])
@@ -423,18 +423,18 @@ model Telemetry {
 }
 
 model SensorReading {
-  id             String    @id @default(uuid()) @db.Uuid
-  telemetryId    String    @map("telemetry_id") @db.Uuid
-  sensorName     String    @map("sensor_name")
-  sensorType     String    @map("sensor_type")
-  sensorValue    Decimal   @map("sensor_value") @db.Decimal(12, 4)
-  sensorUnit     String?   @map("sensor_unit")
-  thresholdMin   Decimal?  @map("threshold_min") @db.Decimal(12, 4)
-  thresholdMax   Decimal?  @map("threshold_max") @db.Decimal(12, 4)
-  alertTriggered Boolean   @default(false) @map("alert_triggered")
-  recordedAt     DateTime  @default(now()) @map("recorded_at")
+  id             String   @id @default(uuid()) @db.Uuid
+  telemetryId    String   @map("telemetry_id") @db.Uuid
+  sensorName     String   @map("sensor_name")
+  sensorType     String   @map("sensor_type")
+  sensorValue    Decimal  @map("sensor_value") @db.Decimal(12, 4)
+  sensorUnit     String?  @map("sensor_unit")
+  thresholdMin   Decimal? @map("threshold_min") @db.Decimal(12, 4)
+  thresholdMax   Decimal? @map("threshold_max") @db.Decimal(12, 4)
+  alertTriggered Boolean  @default(false) @map("alert_triggered")
+  recordedAt     DateTime @default(now()) @map("recorded_at")
 
-  telemetry      Telemetry @relation(fields: [telemetryId], references: [id], onDelete: Cascade)
+  telemetry Telemetry @relation(fields: [telemetryId], references: [id], onDelete: Cascade)
 
   @@index([telemetryId])
   @@index([sensorName, recordedAt])
@@ -446,22 +446,22 @@ model SensorReading {
 // -----------------------------------------------------------------------------
 
 model MaintenancePlan {
-  id                      String   @id @default(uuid()) @db.Uuid
-  companyId               String   @map("company_id") @db.Uuid
-  siteId                  String?  @map("site_id") @db.Uuid
-  planCode                String   @unique @map("plan_code")
-  planName                String   @map("plan_name")
-  maintenanceType         MaintenanceType @map("maintenance_type")
-  frequencyDays           Int?     @map("frequency_days")
-  estimatedDurationHours  Decimal? @map("estimated_duration_hours") @db.Decimal(5, 2)
-  description             String?
-  isActive                Boolean  @default(true) @map("is_active")
-  createdAt               DateTime @default(now()) @map("created_at")
-  updatedAt               DateTime @updatedAt @map("updated_at")
+  id                     String          @id @default(uuid()) @db.Uuid
+  companyId              String          @map("company_id") @db.Uuid
+  siteId                 String?         @map("site_id") @db.Uuid
+  planCode               String          @unique @map("plan_code")
+  planName               String          @map("plan_name")
+  maintenanceType        MaintenanceType @map("maintenance_type")
+  frequencyDays          Int?            @map("frequency_days")
+  estimatedDurationHours Decimal?        @map("estimated_duration_hours") @db.Decimal(5, 2)
+  description            String?
+  isActive               Boolean         @default(true) @map("is_active")
+  createdAt              DateTime        @default(now()) @map("created_at")
+  updatedAt              DateTime        @updatedAt @map("updated_at")
 
-  company                 Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  site                    Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  workOrders              WorkOrder[]
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site       Site?       @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  workOrders WorkOrder[]
 
   @@index([companyId])
   @@index([siteId])
@@ -469,35 +469,35 @@ model MaintenancePlan {
 }
 
 model WorkOrder {
-  id                  String   @id @default(uuid()) @db.Uuid
-  companyId           String   @map("company_id") @db.Uuid
-  siteId              String?  @map("site_id") @db.Uuid
-  workOrderNumber     String   @unique @map("work_order_number")
-  equipmentId         String   @map("equipment_id") @db.Uuid
-  maintenancePlanId   String?  @map("maintenance_plan_id") @db.Uuid
-  assignedTo          String?  @map("assigned_to") @db.Uuid
-  requestedBy         String?  @map("requested_by") @db.Uuid
-  approvedBy          String?  @map("approved_by") @db.Uuid
-  priority            PriorityLevel @map("priority")
-  status              WorkOrderStatus @default(draft)
-  title               String
-  description         String?
-  scheduledDate       DateTime? @map("scheduled_date")
-  startedAt           DateTime? @map("started_at")
-  completedAt         DateTime? @map("completed_at")
-  estimatedCost       Decimal?  @map("estimated_cost") @db.Decimal(12, 2)
-  actualCost          Decimal?  @map("actual_cost") @db.Decimal(12, 2)
-  downtimeHours       Decimal?  @map("downtime_hours") @db.Decimal(5, 2)
-  remarks             String?
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  id                String          @id @default(uuid()) @db.Uuid
+  companyId         String          @map("company_id") @db.Uuid
+  siteId            String?         @map("site_id") @db.Uuid
+  workOrderNumber   String          @unique @map("work_order_number")
+  equipmentId       String          @map("equipment_id") @db.Uuid
+  maintenancePlanId String?         @map("maintenance_plan_id") @db.Uuid
+  assignedTo        String?         @map("assigned_to") @db.Uuid
+  requestedBy       String?         @map("requested_by") @db.Uuid
+  approvedBy        String?         @map("approved_by") @db.Uuid
+  priority          PriorityLevel   @map("priority")
+  status            WorkOrderStatus @default(draft)
+  title             String
+  description       String?
+  scheduledDate     DateTime?       @map("scheduled_date")
+  startedAt         DateTime?       @map("started_at")
+  completedAt       DateTime?       @map("completed_at")
+  estimatedCost     Decimal?        @map("estimated_cost") @db.Decimal(12, 2)
+  actualCost        Decimal?        @map("actual_cost") @db.Decimal(12, 2)
+  downtimeHours     Decimal?        @map("downtime_hours") @db.Decimal(5, 2)
+  remarks           String?
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
 
-  company             Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  site                Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  equipment           Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
-  maintenancePlan     MaintenancePlan? @relation(fields: [maintenancePlanId], references: [id], onDelete: SetNull)
-  assignedUser        User?    @relation("WorkOrderAssignedUser", fields: [assignedTo], references: [id], onDelete: SetNull)
-  maintenanceLogs     MaintenanceLog[]
+  company         Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site            Site?            @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  equipment       Equipment        @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  maintenancePlan MaintenancePlan? @relation(fields: [maintenancePlanId], references: [id], onDelete: SetNull)
+  assignedUser    User?            @relation("WorkOrderAssignedUser", fields: [assignedTo], references: [id], onDelete: SetNull)
+  maintenanceLogs MaintenanceLog[]
 
   @@index([companyId])
   @@index([siteId])
@@ -507,26 +507,26 @@ model WorkOrder {
 }
 
 model MaintenanceLog {
-  id                  String   @id @default(uuid()) @db.Uuid
-  companyId           String   @map("company_id") @db.Uuid
-  siteId              String?  @map("site_id") @db.Uuid
-  workOrderId         String?  @map("work_order_id") @db.Uuid
-  equipmentId         String   @map("equipment_id") @db.Uuid
-  technicianId        String?  @map("technician_id") @db.Uuid
-  maintenanceType     MaintenanceType @map("maintenance_type")
-  findings            String?
-  correctiveAction    String?  @map("corrective_action")
-  replacedParts       String?  @map("replaced_parts")
-  laborHours          Decimal? @map("labor_hours") @db.Decimal(5, 2)
-  maintenanceCost     Decimal? @map("maintenance_cost") @db.Decimal(12, 2)
-  completedAt         DateTime? @map("completed_at")
-  createdAt           DateTime @default(now()) @map("created_at")
+  id               String          @id @default(uuid()) @db.Uuid
+  companyId        String          @map("company_id") @db.Uuid
+  siteId           String?         @map("site_id") @db.Uuid
+  workOrderId      String?         @map("work_order_id") @db.Uuid
+  equipmentId      String          @map("equipment_id") @db.Uuid
+  technicianId     String?         @map("technician_id") @db.Uuid
+  maintenanceType  MaintenanceType @map("maintenance_type")
+  findings         String?
+  correctiveAction String?         @map("corrective_action")
+  replacedParts    String?         @map("replaced_parts")
+  laborHours       Decimal?        @map("labor_hours") @db.Decimal(5, 2)
+  maintenanceCost  Decimal?        @map("maintenance_cost") @db.Decimal(12, 2)
+  completedAt      DateTime?       @map("completed_at")
+  createdAt        DateTime        @default(now()) @map("created_at")
 
-  company             Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  site                Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  workOrder           WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
-  equipment           Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
-  technician          User?    @relation("MaintenanceLogTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+  company    Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site       Site?      @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  workOrder  WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  equipment  Equipment  @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  technician User?      @relation("MaintenanceLogTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
 
   @@index([companyId])
   @@index([equipmentId])
@@ -605,10 +605,10 @@ model Alert {
   acknowledgedAt   DateTime?     @map("acknowledged_at")
   resolvedAt       DateTime?     @map("resolved_at")
 
-  company          Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  site             Site?         @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  equipment        Equipment?    @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
-  notifications    Notification[]
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  site          Site?          @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  equipment     Equipment?     @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  notifications Notification[]
 
   @@index([companyId])
   @@index([siteId])
@@ -618,22 +618,22 @@ model Alert {
 }
 
 model Notification {
-  id                  String             @id @default(uuid()) @db.Uuid
-  companyId           String             @map("company_id") @db.Uuid
-  alertId             String?            @map("alert_id") @db.Uuid
+  id                  String              @id @default(uuid()) @db.Uuid
+  companyId           String              @map("company_id") @db.Uuid
+  alertId             String?             @map("alert_id") @db.Uuid
   title               String
   message             String
   channel             NotificationChannel
-  status              NotificationStatus @default(pending)
-  recipientType       String             @map("recipient_type")
-  recipientIdentifier String             @map("recipient_identifier")
-  scheduledAt         DateTime?          @map("scheduled_at")
-  sentAt              DateTime?          @map("sent_at")
-  readAt              DateTime?          @map("read_at")
-  createdAt           DateTime           @default(now()) @map("created_at")
+  status              NotificationStatus  @default(pending)
+  recipientType       String              @map("recipient_type")
+  recipientIdentifier String              @map("recipient_identifier")
+  scheduledAt         DateTime?           @map("scheduled_at")
+  sentAt              DateTime?           @map("sent_at")
+  readAt              DateTime?           @map("read_at")
+  createdAt           DateTime            @default(now()) @map("created_at")
 
-  company             Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  alert               Alert?             @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  alert   Alert?  @relation(fields: [alertId], references: [id], onDelete: SetNull)
 
   @@index([companyId])
   @@index([alertId])
@@ -642,56 +642,56 @@ model Notification {
 }
 
 model Report {
-  id             String       @id @default(uuid()) @db.Uuid
-  companyId      String       @map("company_id") @db.Uuid
-  reportCode     String       @unique @map("report_code")
-  reportName     String       @map("report_name")
-  reportType     ReportType   @map("report_type")
-  generatedBy    String?      @map("generated_by") @db.Uuid
-  format         String
-  description    String?
-  generatedAt    DateTime     @default(now()) @map("generated_at")
+  id          String     @id @default(uuid()) @db.Uuid
+  companyId   String     @map("company_id") @db.Uuid
+  reportCode  String     @unique @map("report_code")
+  reportName  String     @map("report_name")
+  reportType  ReportType @map("report_type")
+  generatedBy String?    @map("generated_by") @db.Uuid
+  format      String
+  description String?
+  generatedAt DateTime   @default(now()) @map("generated_at")
 
-  company        Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  creator        User?        @relation("ReportGenerator", fields: [generatedBy], references: [id], onDelete: SetNull)
-  reportExports  ReportExport[]
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator       User?          @relation("ReportGenerator", fields: [generatedBy], references: [id], onDelete: SetNull)
+  reportExports ReportExport[]
 
   @@index([companyId])
   @@map("reports")
 }
 
 model ReportExport {
-  id             String    @id @default(uuid()) @db.Uuid
-  reportId       String    @map("report_id") @db.Uuid
-  exportFormat   String    @map("export_format")
-  fileName       String    @map("file_name")
-  fileSizeMb     Decimal?  @map("file_size_mb") @db.Decimal(10, 4)
-  downloadCount  Int       @default(0) @map("download_count")
-  exportedAt     DateTime  @default(now()) @map("exported_at")
+  id            String   @id @default(uuid()) @db.Uuid
+  reportId      String   @map("report_id") @db.Uuid
+  exportFormat  String   @map("export_format")
+  fileName      String   @map("file_name")
+  fileSizeMb    Decimal? @map("file_size_mb") @db.Decimal(10, 4)
+  downloadCount Int      @default(0) @map("download_count")
+  exportedAt    DateTime @default(now()) @map("exported_at")
 
-  report         Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
 
   @@index([reportId])
   @@map("report_exports")
 }
 
 model AnalyticsSnapshot {
-  id                       String   @id @default(uuid()) @db.Uuid
-  companyId                String   @map("company_id") @db.Uuid
-  snapshotDate             DateTime @map("snapshot_date")
-  totalAssets              Int      @map("total_assets")
-  activeAssets             Int      @map("active_assets")
-  assetsUnderMaintenance   Int      @map("assets_under_maintenance")
-  completedWorkOrders      Int      @map("completed_work_orders")
-  openWorkOrders           Int      @map("open_work_orders")
-  criticalAlerts           Int      @map("critical_alerts")
-  uptimePercentage         Decimal  @map("uptime_percentage") @db.Decimal(5, 2)
-  averageHealthScore       Decimal  @map("average_health_score") @db.Decimal(5, 2)
-  averageResponseTime      Decimal? @map("average_response_time") @db.Decimal(10, 2)
-  monthlyCost              Decimal? @map("monthly_cost") @db.Decimal(12, 2)
-  createdAt                DateTime @default(now()) @map("created_at")
+  id                     String   @id @default(uuid()) @db.Uuid
+  companyId              String   @map("company_id") @db.Uuid
+  snapshotDate           DateTime @map("snapshot_date")
+  totalAssets            Int      @map("total_assets")
+  activeAssets           Int      @map("active_assets")
+  assetsUnderMaintenance Int      @map("assets_under_maintenance")
+  completedWorkOrders    Int      @map("completed_work_orders")
+  openWorkOrders         Int      @map("open_work_orders")
+  criticalAlerts         Int      @map("critical_alerts")
+  uptimePercentage       Decimal  @map("uptime_percentage") @db.Decimal(5, 2)
+  averageHealthScore     Decimal  @map("average_health_score") @db.Decimal(5, 2)
+  averageResponseTime    Decimal? @map("average_response_time") @db.Decimal(10, 2)
+  monthlyCost            Decimal? @map("monthly_cost") @db.Decimal(12, 2)
+  createdAt              DateTime @default(now()) @map("created_at")
 
-  company                  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
   @@index([companyId, snapshotDate])
   @@map("analytics_snapshots")

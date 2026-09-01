@@ -1,16 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { CreateReportDto, QueryReportsDto } from './dto/report.dto';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(companyId: string, userId: string, dto: CreateReportDto) {
-    const reportCode = `REP-${Date.now()}-${uuidv4().substring(0, 4)}`;
+    const reportCode = `REP-${Date.now()}-${randomUUID().substring(0, 4)}`;
 
-    return this.prisma.report.create({
+    return this.prisma.client.report.create({
       data: {
         companyId,
         generatedBy: userId,
@@ -30,7 +30,7 @@ export class ReportsService {
       where.reportType = query.type;
     }
 
-    return this.prisma.report.findMany({
+    return this.prisma.client.report.findMany({
       where,
       orderBy: { generatedAt: 'desc' },
       include: { creator: { select: { email: true, firstName: true, lastName: true } } }
@@ -39,27 +39,27 @@ export class ReportsService {
 
   async generateAnalyticsSnapshot(companyId: string) {
     // Generate an analytics snapshot by aggregating data
-    const activeAssetsCount = await this.prisma.equipment.count({
-      where: { companyId, status: 'active' }
+    const activeAssetsCount = await this.prisma.client.equipment.count({
+      where: { companyId, operationalStatus: 'active' }
     });
     
-    const totalAssetsCount = await this.prisma.equipment.count({
+    const totalAssetsCount = await this.prisma.client.equipment.count({
       where: { companyId }
     });
 
-    const maintenanceAssetsCount = await this.prisma.equipment.count({
-      where: { companyId, status: 'maintenance' }
+    const maintenanceAssetsCount = await this.prisma.client.equipment.count({
+      where: { companyId, operationalStatus: 'maintenance' }
     });
 
-    const openWorkOrders = await this.prisma.workOrder.count({
-      where: { companyId, status: { in: ['open', 'in_progress', 'scheduled'] } }
+    const openWorkOrders = await this.prisma.client.workOrder.count({
+      where: { companyId, status: { in: ['pending', 'assigned', 'in_progress'] } }
     });
 
-    const completedWorkOrders = await this.prisma.workOrder.count({
+    const completedWorkOrders = await this.prisma.client.workOrder.count({
       where: { companyId, status: 'completed' }
     });
 
-    const criticalAlerts = await this.prisma.alert.count({
+    const criticalAlerts = await this.prisma.client.alert.count({
       where: { companyId, status: 'active', priority: 'critical' }
     });
 
@@ -68,7 +68,7 @@ export class ReportsService {
     const averageHealthScore = 95.0;
     const monthlyCost = 12500.0;
     
-    return this.prisma.analyticsSnapshot.create({
+    return this.prisma.client.analyticsSnapshot.create({
       data: {
         companyId,
         snapshotDate: new Date(),
@@ -86,7 +86,7 @@ export class ReportsService {
   }
 
   async getAnalyticsSnapshots(companyId: string) {
-    return this.prisma.analyticsSnapshot.findMany({
+    return this.prisma.client.analyticsSnapshot.findMany({
       where: { companyId },
       orderBy: { snapshotDate: 'desc' },
       take: 30, // Last 30 snapshots

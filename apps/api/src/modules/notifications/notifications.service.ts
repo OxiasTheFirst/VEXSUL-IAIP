@@ -16,7 +16,7 @@ export class NotificationsService {
       where.channel = query.channel;
     }
 
-    const notifications = await this.prisma.notification.findMany({
+    const notifications = await this.prisma.client.notification.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: 50, // simple pagination for now
@@ -26,7 +26,7 @@ export class NotificationsService {
   }
 
   async markAsRead(companyId: string, id: string) {
-    const notification = await this.prisma.notification.findFirst({
+    const notification = await this.prisma.client.notification.findFirst({
       where: { id, companyId },
     });
 
@@ -34,7 +34,7 @@ export class NotificationsService {
       throw new NotFoundException(`Notification with ID ${id} not found`);
     }
 
-    return this.prisma.notification.update({
+    return this.prisma.client.notification.update({
       where: { id },
       data: {
         status: 'read',

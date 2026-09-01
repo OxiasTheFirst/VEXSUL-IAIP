@@ -1,5 +1,4 @@
 import { IsString, IsOptional, IsUUID, IsEnum, IsArray } from 'class-validator';
-import { Type } from 'class-transformer';
 
 export enum NotificationChannel {
   IN_APP = 'in_app',
