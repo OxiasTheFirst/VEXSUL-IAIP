@@ -24,13 +24,19 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
   - Phase 4: Identity & Access Management (Auth + RBAC) Backend
   - Phase 4: Industrial Assets Backend Implementation
   - Phase 4.2: Frontend Equipment Integration
-- **Current phase**: Transitioning to the Maintenance / Work Orders module backend (Phase 4, Step 9).
+  - Phase 4, Step 9: Maintenance & Work Orders Implementation
+  - Phase 4, Step 10: Telemetry Contracts Implementation
+  - Phase 4, Step 11: Redis + BullMQ Implementation
+  - Phase 4, Step 12: AWS IoT Core / MQTT Integration
+- **Current phase**: Transitioning to WebSockets Gateway for real-time UI updates.
 - **In-progress work**: None (Clean breakpoint reached).
-- **Remaining phases**: Maintenance Backend, AWS IoT Core / MQTT integration, S3 Integration, Simulation integration.
+- **Remaining phases**: AWS IoT Core / MQTT integration, S3 Integration, Simulation integration.
 
 ## Recent Changes
-- `apps/web/src/app/app/devices/page.tsx`: Connected the frontend `/app/devices` list and provisioning flow to the real NestJS backend (`/api/v1/devices`).
-- `apps/api/src/modules/devices/`: Implemented NestJS Devices module with schema enforcement for tenant isolation.
+- `apps/api/src/infrastructure/queues`: Implemented Redis + BullMQ Queues infrastructure foundation (`QueuesModule`).
+- `apps/api/src/modules/maintenance/` and `work-orders/`: Implemented Phase 4, Step 9 Maintenance and Work Orders functionality.
+- `apps/api/src/modules/telemetry/`: Implemented Phase 4, Step 10 Telemetry Contracts (DTOs, `/history`, `/sensors` endpoints).
+- `apps/api/src/infrastructure/iot/`: Implemented Phase 4, Step 12 AWS IoT Core MQTT Integration and Telemetry ingestion using BullMQ.
 
 ## Database
 - **Database technology**: PostgreSQL.
@@ -46,6 +52,11 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
   - `GET /api/v1/auth/me`
   - `GET /api/v1/users`, `/roles`, `/permissions`
   - `GET /api/v1/equipment`, `POST /api/v1/equipment`, `GET /api/v1/equipment-categories`
+  - `GET /api/v1/devices`
+  - `GET /api/v1/maintenance/plans`
+  - `GET /api/v1/work-orders`
+  - `GET /api/v1/telemetry/:equipmentId/history`
+  - `GET /api/v1/telemetry/:deviceId/sensors`
 - **Authentication requirements**: Most endpoints require a valid JWT `Bearer` token in the `Authorization` header.
 - **Tenant/context headers**: Authenticated equipment requests require the `X-Vexsul-Company` header to enforce tenant isolation.
 - **Runtime verification status**: Endpoints have been verified via `curl` against a live `npm run dev --workspace=apps/api` instance.
@@ -73,19 +84,18 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
 - **Lint warnings**: Pre-existing lint warnings in the frontend remain unresolved. **Does not block.**
 
 ## Next Steps
-1. **Next Implementation Step: Phase 4, Step 9 - Maintenance / Work Orders**: The authoritative V3 architecture sequence defines Maintenance / Work Orders as the immediate next step after Devices.
+1. **Next Implementation Step: Phase 4, Step 13 - WebSockets Gateway**: Implement real-time UI updates for telemetry data using NestJS WebSockets.
 2. **`CLOUD.md`** - a deliberate, separate pass on AWS service selection.
-3. **IoT Core Integration**: Begin laying the foundation for MQTT device telemetry ingestion.
 
 ---
 
 ## NEXT AGENT / DEVELOPER INSTRUCTION
 
-**1. Current phase:** The repository is currently at Phase 4, Step 8 (Devices) and the next implementation task is Phase 4, Step 9 (Maintenance / Work Orders).
-**2. Last completed task:** Phase 4, Step 8 Devices Module (backend and frontend integration).
-**3. What is already verified:** The NestJS backend compiles, Next.js frontend builds cleanly, and TypeScript checks pass across the monorepo. Authentication, Users/Companies/RBAC, Equipment/Assets, and Devices are implemented and verified.
+**1. Current phase:** The repository is currently at Phase 4, Step 12 (AWS IoT Core / MQTT) and the next implementation task is WebSockets Gateway.
+**2. Last completed task:** Phase 4, Step 12 AWS IoT Core Integration and Telemetry ingestion queue.
+**3. What is already verified:** The NestJS backend compiles, Next.js frontend builds cleanly, and TypeScript checks pass across the monorepo. Authentication, Users/Companies/RBAC, Equipment/Assets, Devices, Maintenance, Telemetry endpoints, Queues, and MQTT ingestion are implemented.
 **4. What must NOT be changed:** Do NOT rewrite the Authentication architecture. Do NOT rebuild the `authStore`. Do NOT introduce a new backend framework (NestJS is authoritative). Do NOT delete mock data without verifying it is safe to remove the fallback.
-**5. The next recommended task:** Phase 4, Step 9 (Maintenance / Work Orders). The next agent should begin by studying the existing Maintenance requirements in the V3 architecture documentation before writing code. 
-**6. Files/modules likely involved:** `packages/database/prisma/schema.prisma`, `apps/api/src/modules/maintenance/`
+**5. The next recommended task:** NestJS WebSockets Gateway. The next agent should begin by studying the existing requirements in the V3 architecture documentation before writing code. 
+**6. Files/modules likely involved:** `apps/api/src/infrastructure/websockets/`, Next.js UI updates.
 **7. Tests that must be run:** `npm run typecheck`, `npm run build --workspace=apps/api`.
 **8. Documentation that must be updated afterward:** `docs/DEVELOPMENT_STATE.md`, `CHANGELOG.md`, and this `HANDOVER.md` file.

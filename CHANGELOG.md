@@ -6,6 +6,61 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 4, Step 12 — AWS IoT Core / MQTT Integration
+
+**Objective:** Implement the MQTT integration using AWS IoT Core to ingest telemetry from devices.
+
+**Changes:**
+- Installed the `mqtt` library in `apps/api`.
+- Added AWS IoT configuration attributes (`AWS_IOT_ENABLED`, `AWS_IOT_ENDPOINT`, certificates) in `.env.example` and `configuration.ts`.
+- Implemented `IotModule` and `IotService` to connect to AWS IoT using X.509 certificates and subscribe to `vexsul/+/+/+/+/telemetry/#`.
+- Implemented `TelemetryProducer` and `TelemetryConsumer` to decouple telemetry ingestion using BullMQ.
+- Added strict identity validation in `TelemetryConsumer` using Prisma to cross-check Device -> Site -> Company based on the MQTT topic context, enforcing tenant isolation.
+- Integrated `AWS_IOT_ENABLED` flag for graceful degradation, allowing the API to boot properly without AWS IoT certificates.
+
+**Verification:**
+- Verified via `npm run typecheck` and `npm run build` for both `apps/api` and `apps/web`.
+- Confirmed graceful fallback works on API boot.
+
+## Phase 4, Step 11 — Redis + BullMQ Implementation
+
+**Objective:** Establish the asynchronous background job infrastructure using Redis and BullMQ, providing the foundation for telemetry ingestion, notifications, and scheduled tasks per the V3 architecture.
+
+**Changes:**
+- Installed `@nestjs/bullmq`, `bullmq`, and `ioredis` in `apps/api`.
+- Configured granular Redis connection parameters (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`) in `.env.example` and `apps/api/src/config/configuration.ts`.
+- Implemented `apps/api/src/infrastructure/queues/queues.module.ts` as the central module providing `BullModule.forRootAsync`.
+- Created an explicit non-business infrastructure verification queue in `apps/api/src/infrastructure/queues/verification/` with a producer, consumer, and trigger controller to prove the `NestJS -> Redis -> BullMQ -> Worker` pipeline.
+- Verified that NestJS degrades gracefully and boots the API successfully even when Redis is unavailable (logging retry attempts rather than crashing on initialization).
+
+**Verification:**
+- Validated via `npm run typecheck` across all workspaces.
+- Confirmed NestJS initialization behaves correctly under isolated network conditions where Redis is unreachable.
+
+## Phase 4, Step 10 — Telemetry Contracts Implementation
+
+**Objective:** Lay the foundation for telemetry ingestion by defining data contracts, response DTOs, and REST endpoints for historical telemetry data and sensor readings.
+
+**Changes:**
+- Fixed a global UI typography regression by mapping hardcoded pixel classes (`text-[13px]`) back to standard Tailwind utilities (`text-sm`, `text-xs`) across `apps/web`.
+- Implemented the `TelemetryModule`, `TelemetryController`, and `TelemetryService`.
+- Created `QueryTelemetryDto` and `QuerySensorsDto` to validate and handle pagination and timestamp filtering.
+- Implemented `GET /api/v1/telemetry/:equipmentId/history` and `GET /api/v1/telemetry/:deviceId/sensors` exposing historical telemetry securely via Prisma.
+- Integrated the new REST endpoints via a new `telemetry-service.ts` in `apps/web`.
+
+**Verification:**
+- Validated via `npm run typecheck` and `npm run build` on both `apps/api` and `apps/web`.
+
+## Phase 4, Step 9 — Maintenance & Work Orders Implementation
+
+**Objective:** Implement the Maintenance and Work Orders backend modules and integrate them with the frontend UI.
+
+**Changes:**
+- Implemented `MaintenanceModule` and `WorkOrdersModule` with their respective Controllers and Services (`MaintenanceService`, `WorkOrdersService`).
+- Created necessary DTOs for scheduling maintenance and managing work orders.
+- Updated frontend services (`maintenance-service.ts`, `work-order-service.ts`) to consume the real backend API.
+- Replaced frontend hardcoded data states with dynamic network fetching.
+
 ## Phase 4, Step 8 — Devices Module Implementation
 
 **Objective:** Implement the Devices module backend (database models, NestJS API) and frontend integration.

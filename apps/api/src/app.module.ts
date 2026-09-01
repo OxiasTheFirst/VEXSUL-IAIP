@@ -10,11 +10,15 @@ import { RolesModule } from "./modules/roles/roles.module";
 import { DevicesModule } from "./modules/devices/devices.module";
 import { WorkOrdersModule } from "./modules/work-orders/work-orders.module";
 import { MaintenanceModule } from "./modules/maintenance/maintenance.module";
+import { TelemetryModule } from "./modules/telemetry/telemetry.module";
+import { QueuesModule } from "./infrastructure/queues/queues.module";
+import { VerificationQueueModule } from "./infrastructure/queues/verification/verification-queue.module";
+import { IotModule } from "./infrastructure/iot/iot.module";
 
 /**
  * Module boundary list — see docs/architecture/BACKEND_ARCHITECTURE_V3.md
  * §3 for the full target structure.
- * HealthModule, EquipmentModule, AuthModule, UsersModule, RolesModule, DevicesModule, WorkOrdersModule, MaintenanceModule are active.
+ * HealthModule, EquipmentModule, AuthModule, UsersModule, RolesModule, DevicesModule, WorkOrdersModule, MaintenanceModule, TelemetryModule are active.
  */
 @Module({
   imports: [
@@ -23,6 +27,9 @@ import { MaintenanceModule } from "./modules/maintenance/maintenance.module";
       load: [configuration],
     }),
     PrismaModule,
+    QueuesModule,
+    VerificationQueueModule,
+    IotModule,
     HealthModule,
     EquipmentModule,
     AuthModule,
@@ -31,6 +38,7 @@ import { MaintenanceModule } from "./modules/maintenance/maintenance.module";
     DevicesModule,
     WorkOrdersModule,
     MaintenanceModule,
+    TelemetryModule,
   ],
 })
 export class AppModule {}

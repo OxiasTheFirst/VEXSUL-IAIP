@@ -30,14 +30,12 @@ Scope implemented:
 - **Foundation & Infrastructure**:
   - NestJS bootstrap with `/api/v1` prefix, ConfigModule, lazy PrismaService, Health check (`GET /api/v1/health`)
   - VEXSUL branding & logo integration in `apps/web`
+  - Redis & BullMQ Queues infrastructure foundation (`QueuesModule`, `@nestjs/bullmq`)
 
 **Strictly Not Started / Protected**:
-- AWS IoT Core ingestion & MQTT pipeline
 - NestJS WebSockets gateway
-- Redis & BullMQ workers
 - Amazon S3 document storage integration
 - Reports & analytics backend
-- Maintenance, Work Orders, Inspections backend modules
 
 ## Current status
 
@@ -46,6 +44,7 @@ Scope implemented:
   - Mock data is no longer utilized for the Equipment list unless an absolute network failure occurs; empty database states are accurately reflected in the UI.
 - **`apps/api`** — real, booting NestJS application. Verified live routes:
   - `GET /api/v1/health` -> HTTP 200 `{"status":"ok",...}`
+  - `POST /api/v1/health/queue-verification` -> active (adds test job to BullMQ)
   - `POST /api/v1/auth/login` -> active
   - `POST /api/v1/auth/register` -> active
   - `POST /api/v1/auth/refresh` -> active
@@ -61,6 +60,14 @@ Scope implemented:
   - `GET /api/v1/equipment/:id` -> mapped and active
   - `POST /api/v1/equipment` -> mapped and active
   - `GET /api/v1/equipment-categories` -> mapped and active (fully integrated with frontend)
+  - `GET /api/v1/devices` -> active
+  - `GET /api/v1/maintenance/plans` -> active
+  - `GET /api/v1/work-orders` -> active
+  - `GET /api/v1/telemetry/:equipmentId/history` -> active
+  - `GET /api/v1/telemetry/:deviceId/sensors` -> active
+- **`apps/api` IoT Infrastructure** -> active:
+  - `IotModule` (MQTT connection logic with graceful degradation)
+  - `TelemetryQueueModule` (`@nestjs/bullmq` integration for telemetry ingestion)
 - **`packages/database`** — Prisma schema updated with all Core Platform and Industrial Assets models and enums.
 - **`packages/api-contracts` & `packages/shared`** — shared types and contracts intact.
 - **`apps/simulation` & `infrastructure/`** — scaffolding intact.
@@ -80,6 +87,10 @@ Scope implemented:
   5. Verified live routing, compilation, and monorepo typecheck.
   6. **Phase 4.2 Frontend Integration**: successfully connected the Next.js `equipment-service` to the NestJS API.
   7. **Phase 4, Step 8 Devices**: Implemented NestJS Devices module (`DevicesModule`, `DevicesController`, `DevicesService`, DTOs). Extended Prisma schema with `companyId` and `siteId` on Device. Integrated the frontend `devices/page.tsx` with the new `device-service`.
+  8. **Phase 4, Step 9 Maintenance & Work Orders**: Implemented `MaintenanceModule` and `WorkOrdersModule`, integrating API with the frontend `maintenance-service.ts` and `work-order-service.ts`.
+  9. **Phase 4, Step 10 Telemetry Contracts**: Implemented the `TelemetryModule` for REST endpoints to fetch historical telemetry and sensor readings, providing the data contracts (`telemetry.dto.ts`) prior to MQTT ingestion.
+  10. **Phase 4, Step 11 Redis + BullMQ**: Established the `@nestjs/bullmq` foundation, QueuesModule, and implemented a minimal infrastructure verification queue. Verified NestJS boot resilience when Redis is unavailable.
+  11. **Phase 4, Step 12 AWS IoT Core / MQTT Integration**: Implemented `IotModule` and `TelemetryQueueModule`. Subscribed to `vexsul/+/+/+/+/telemetry/#` and wired up a BullMQ producer/consumer flow with Prisma transaction logic for incoming data. Integrated graceful degradation using the `AWS_IOT_ENABLED` feature flag.
 
 ## Known issues
 
@@ -161,9 +172,8 @@ Scope implemented:
 
 ## Next step
 
-1. **Next Implementation Step: Phase 4, Step 9 - Maintenance / Work Orders**: The authoritative V3 architecture sequence defines Maintenance / Work Orders as the immediate next step after Devices.
+1. **NestJS WebSockets Gateway**: Implement real-time UI updates for telemetry data using NestJS WebSockets.
 2. **`CLOUD.md`** - a deliberate, separate pass on AWS service selection, keeping the "simple enough to build now, professional enough to scale later" principle in mind.
-3. **IoT Core Integration**: Begin laying the foundation for MQTT device telemetry ingestion.
 
 ## AI Handover Protocol — read this every time
 
