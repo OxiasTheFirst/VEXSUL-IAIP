@@ -121,7 +121,7 @@ export class TelemetryConsumer extends WorkerHost {
         });
         
         // Broadcast alert notification via WebSocket
-        this.gateway.server.to(`company:${topicContext.companyCode}`).emit("vexsul/alert", alert);
+        this.gateway.server.to(`company:${device.companyId}`).emit("vexsul/alert", alert);
       }
 
       this.logger.log(`Successfully processed telemetry for device ${topicContext.deviceCode}`);

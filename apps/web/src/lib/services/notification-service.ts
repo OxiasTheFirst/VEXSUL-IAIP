@@ -1,30 +1,43 @@
+import { api } from "@/lib/platform/http";
 import { endpoints } from "@/lib/platform/endpoints";
-import { notifications } from "@/lib/mock-data";
 
-export type Notification = (typeof notifications)[number];
-
-let store: Notification[] = [...notifications];
-const NETWORK_DELAY_MS = 180;
-function delay<T>(value: T, ms = NETWORK_DELAY_MS): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), ms));
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  channel: string;
+  status: string;
+  createdAt: string;
+  readAt?: string;
 }
 
 export const notificationService = {
   /** GET /notifications */
   async list(): Promise<Notification[]> {
-    return delay([...store]);
+    try {
+      const response = await api.get<Notification[]>(endpoints.notifications.list);
+      return Array.isArray(response) ? response : [];
+    } catch (err) {
+      console.warn("[notificationService] Failed to fetch notifications", err);
+      return [];
+    }
   },
 
-  /** POST /notifications/:id/read */
+  /** PATCH /notifications/:id/read */
   async markRead(id: string): Promise<void> {
-    store = store.map((n) => (n.id === id ? { ...n, read: true } : n));
-    return delay(undefined, 120);
+    try {
+      await api.patch(endpoints.notifications.markRead(id));
+    } catch (err) {
+      console.warn(`[notificationService] Failed to mark notification ${id} as read`, err);
+    }
   },
 
-  /** Mark every notification read in one call — used by "Mark all as read". */
+  /** Mark every notification read in one call */
   async markAllRead(): Promise<void> {
-    store = store.map((n) => ({ ...n, read: true }));
-    return delay(undefined, 150);
+    // Currently the backend doesn't have a single /read-all endpoint,
+    // but we can fetch them and mark them one by one, or let the backend add it later.
+    // For Phase 5A, we will do a best effort or leave as a no-op until backend supports it.
+    console.warn("[notificationService] markAllRead requires backend support");
   },
 
   endpointsContract: endpoints.notifications,

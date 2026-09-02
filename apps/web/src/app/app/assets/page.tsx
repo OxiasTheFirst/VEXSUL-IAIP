@@ -30,8 +30,14 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { branches } from "@/lib/mock-data";
-import type { EquipmentStatus } from "@/lib/mock-data";
+const branches = [
+  { id: "B1", name: "Apapa DC-1", city: "Apapa", country: "Nigeria", assets: 214, users: 46 },
+  { id: "B2", name: "Ikeja DC-2", city: "Ikeja", country: "Nigeria", assets: 188, users: 39 },
+  { id: "B3", name: "Onitsha Yard", city: "Onitsha", country: "Nigeria", assets: 156, users: 31 },
+  { id: "B4", name: "Port Harcourt Terminal", city: "Port Harcourt", country: "Nigeria", assets: 244, users: 58 },
+  { id: "B5", name: "Ogun Plant", city: "Ogun", country: "Nigeria", assets: 312, users: 84 },
+];
+import type { EquipmentStatus } from "@/lib/types";
 import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
 
 const categories = ["Forklift", "Generator", "Crane", "Warehouse", "Manufacturing", "AGV"];

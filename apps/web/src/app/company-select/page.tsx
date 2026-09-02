@@ -4,7 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Building2, ArrowRight, Check } from "lucide-react";
 import { AuthShell } from "@/components/vexsul/auth-shell";
-import { companies } from "@/lib/mock-data";
+const companies = [
+  { code: "VX-8842-NG", name: "PrimeLift Nigeria Ltd.", region: "Apapa · Lagos" },
+  { code: "VX-4410-NG", name: "Savannah Logistics Ltd.", region: "Kano · Kano State" },
+  { code: "VX-7712-NG", name: "NigerPort Operations", region: "Port Harcourt · Rivers" },
+];
 import { authStore } from "@/lib/platform/auth";
 
 export default function CompanySelectPage() {

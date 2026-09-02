@@ -1,7 +1,25 @@
 "use client";
 
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { availabilitySeries, maintenanceTrend } from "@/lib/mock-data";
+const availabilitySeries = Array.from({ length: 24 }, (_, i) => {
+  const base = 92 + Math.sin(i / 2.6) * 3.4;
+  return {
+    t: `${String(i).padStart(2, "0")}:00`,
+    availability: Number((base + (i % 5 === 0 ? 1.2 : 0)).toFixed(1)),
+    utilization: Number((base - 12 + Math.cos(i / 3.1) * 5).toFixed(1)),
+    alerts: i % 7 === 0 ? 3 : i % 4 === 0 ? 1 : 0,
+  };
+});
+
+const maintenanceTrend = [
+  { m: "Jan", planned: 210, unplanned: 44 },
+  { m: "Feb", planned: 232, unplanned: 51 },
+  { m: "Mar", planned: 258, unplanned: 39 },
+  { m: "Apr", planned: 271, unplanned: 47 },
+  { m: "May", planned: 290, unplanned: 41 },
+  { m: "Jun", planned: 304, unplanned: 36 },
+  { m: "Jul", planned: 316, unplanned: 28 },
+];
 
 const colors = {
   primary: "oklch(0.598 0.223 262)",

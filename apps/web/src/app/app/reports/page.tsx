@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { toast } from "sonner";
 import { FileSpreadsheet, FileText, Filter } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -13,8 +13,26 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { downtimeSeries, maintenanceTrend } from "@/lib/mock-data";
-import type { GeneratedReport } from "@/lib/services/report-service";
+const maintenanceTrend = [
+  { m: "Jan", planned: 210, unplanned: 44 },
+  { m: "Feb", planned: 232, unplanned: 51 },
+  { m: "Mar", planned: 258, unplanned: 39 },
+  { m: "Apr", planned: 271, unplanned: 47 },
+  { m: "May", planned: 290, unplanned: 41 },
+  { m: "Jun", planned: 304, unplanned: 36 },
+  { m: "Jul", planned: 316, unplanned: 28 },
+];
+const downtimeSeries = [
+  { d: "W1", hrs: 42 },
+  { d: "W2", hrs: 38 },
+  { d: "W3", hrs: 51 },
+  { d: "W4", hrs: 29 },
+  { d: "W5", hrs: 33 },
+  { d: "W6", hrs: 22 },
+  { d: "W7", hrs: 19 },
+  { d: "W8", hrs: 24 },
+];
+import { reportService, type GeneratedReport } from "@/lib/services/report-service";
 
 type ReportRow = {
   id: string;
@@ -27,13 +45,7 @@ type ReportRow = {
   type: "Daily" | "Custom" | "Monthly" | "Quarterly";
 };
 
-const initialReports: ReportRow[] = [
-  { id: "R-2026-07-26", name: "Daily operations digest", period: "Jul 26, 2026", assets: 1284, wo: 42, cost: "₦8,124", author: "Automated", type: "Daily" },
-  { id: "R-2026-07-25", name: "Daily operations digest", period: "Jul 25, 2026", assets: 1284, wo: 39, cost: "₦9,410", author: "Automated", type: "Daily" },
-  { id: "R-2026-07-24", name: "Downtime root-cause · Port Harcourt", period: "Jul 22–24", assets: 74, wo: 12, cost: "₦22,880", author: "I. Udo", type: "Custom" },
-  { id: "R-2026-07-01", name: "Monthly maintenance summary", period: "June 2026", assets: 1268, wo: 304, cost: "₦271,412", author: "Automated", type: "Monthly" },
-  { id: "R-2026-06-30", name: "Fleet utilization · Q2", period: "Q2 2026", assets: 1284, wo: 892, cost: "₦812,904", author: "R. Adeyemi", type: "Quarterly" },
-];
+const initialReports: ReportRow[] = [];
 
 const allTypes: ReportRow["type"][] = ["Daily", "Custom", "Monthly", "Quarterly"];
 
@@ -65,6 +77,22 @@ function downloadRowExport(row: ReportRow, format: "PDF" | "Excel") {
 export default function Reports() {
   const [reports, setReports] = useState<ReportRow[]>(initialReports);
   const [activeTypes, setActiveTypes] = useState<ReportRow["type"][]>(allTypes);
+
+  useEffect(() => {
+    reportService.list().then(data => {
+      const rows: ReportRow[] = data.map(r => ({
+        id: r.id,
+        name: r.templateName,
+        period: r.branches.length ? r.branches.join(", ") : "All branches",
+        assets: r.tableRows.length,
+        wo: r.summary.length,
+        cost: "—",
+        author: "System",
+        type: "Custom",
+      }));
+      setReports(rows);
+    });
+  }, []);
 
   const visible = useMemo(() => reports.filter((r) => activeTypes.includes(r.type)), [reports, activeTypes]);
 

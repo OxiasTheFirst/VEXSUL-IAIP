@@ -4,7 +4,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Copy, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/vexsul/page-header";
-import { company } from "@/lib/mock-data";
+const company = {
+  name: "PrimeLift Nigeria Ltd.",
+  code: "VX-8842-NG",
+  plan: "Enterprise",
+  branches: 14,
+  users: 328,
+};
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";

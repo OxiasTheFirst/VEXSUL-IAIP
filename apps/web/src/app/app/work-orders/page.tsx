@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { type Priority, type WorkOrderStatus } from "@/lib/mock-data";
+import { type Priority, type WorkOrderStatus } from "@/lib/types";
 import { workOrderService, type WorkOrder } from "@/lib/services/work-order-service";
 import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
 import { useEffect } from "react";

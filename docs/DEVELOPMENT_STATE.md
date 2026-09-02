@@ -9,7 +9,7 @@ before trusting it blindly, per the Continuation Rule below.
 
 ## Current phase
 
-**Phase 4: Backend Implementation — Hardening & Handover Complete.**
+**Phase 5: Frontend Integration — Hardening & Handover Complete.**
 Scope implemented:
 - **Core Platform & Industrial Assets Database Schema (`packages/database/prisma/schema.prisma`)**:
   - Core Platform models: `companies`, `sites`, `roles`, `permissions`, `role_permissions`, `users`
@@ -45,7 +45,9 @@ Scope implemented:
 
 - **`apps/web`** — fully functional Next.js 16 App Router frontend with real VEXSUL branding, running on port 3000.
   - Phase 4.2 Equipment & Asset Management integration is complete. `/app/assets` routes seamlessly interact with the real NestJS API.
-  - Mock data is no longer utilized for the Equipment list unless an absolute network failure occurs; empty database states are accurately reflected in the UI.
+  - Phase 5: Fully purged `mock-data.ts`.
+  - Phase 5: Real-time telemetry is hooked up to WebSockets on `vexsul/telemetry` and `vexsul/alert`.
+  - Phase 5: Reports and Analytics dashboards populate dynamically from API snapshot routes.
 - **`apps/api`** — real, booting NestJS application. Verified live routes:
   - `GET /api/v1/health` -> HTTP 200 `{"status":"ok",...}`
   - `POST /api/v1/health/queue-verification` -> active (adds test job to BullMQ)
@@ -103,6 +105,10 @@ Scope implemented:
   10. **Phase 4, Step 11 Redis + BullMQ**: Established the `@nestjs/bullmq` foundation, QueuesModule, and implemented a minimal infrastructure verification queue. Verified NestJS boot resilience when Redis is unavailable.
   11. **Phase 4, Step 12 AWS IoT Core / MQTT Integration**: Implemented `IotModule` and `TelemetryQueueModule`. Subscribed to `vexsul/+/+/+/+/telemetry/#` and wired up a BullMQ producer/consumer flow with Prisma transaction logic for incoming data. Integrated graceful degradation using the `AWS_IOT_ENABLED` feature flag.
   12. **Phase 4, Step 12-14 Validation & Hardening**: Implemented Notifications & Alerts, Reports & Analytics, and Simulation. Performed rigorous compilation validation fixing Prisma access layers, missing permissions in RBAC, and isolating WebSockets.
+- **Phase 5 (Frontend Integration):**
+  1. Safely eliminated `apps/web/src/lib/mock-data.ts` and hardened the UI components across dashboards, assets, and reports to handle loading and empty states properly.
+  2. Wired up `reportService` to actual `ReportsModule` snapshot endpoints.
+  3. Formally connected `platformConfig` via `realtime.ts` to `apps/api` Socket.IO endpoints, ensuring matching telemetry payload shapes and isolating rooms per tenant.
 
 ## Known issues
 
@@ -132,7 +138,7 @@ Scope implemented:
 
 ## Next step
 
-1. **Phase 5 (Frontend Integration)**: Wire up the newly built backend modules (Notifications, Reports, Telemetry WebSockets) to the Next.js frontend UI.
+1. **Phase 6 (Cloud Infrastructure & Hardware Handover)**: Proceed with Cloud Infrastructure, Hardware Handover, AWS IoT Configuration, or whatever is next in the product roadmap.
 2. **`CLOUD.md`** - a deliberate, separate pass on AWS service selection, keeping the "simple enough to build now, professional enough to scale later" principle in mind.
 
 ## AI Handover Protocol — read this every time

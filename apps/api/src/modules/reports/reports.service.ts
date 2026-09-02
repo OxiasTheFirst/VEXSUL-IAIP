@@ -63,7 +63,10 @@ export class ReportsService {
       where: { companyId, status: 'active', priority: 'critical' }
     });
 
-    // Simplified aggregation values for now
+    // IMPORTANT: DEMO / MOCK FINANCIAL DATA
+    // The following financial metrics are explicitly mocked for demonstration purposes.
+    // The architecture does not yet define real financial data sources or ERP integrations.
+    // Do not present these as real business financial data.
     const uptimePercentage = 99.5;
     const averageHealthScore = 95.0;
     const monthlyCost = 12500.0;

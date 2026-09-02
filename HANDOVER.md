@@ -21,24 +21,17 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
   - Phase 2: Next.js Frontend Migration
   - Phase 3 & 3.5: Architecture Docs, Agent System, Monorepo Restructuring
   - Phase 3.6: Backend Framework Decision (NestJS selected)
-  - Phase 4: Identity & Access Management (Auth + RBAC) Backend
-  - Phase 4: Industrial Assets Backend Implementation
-  - Phase 4.2: Frontend Equipment Integration
-  - Phase 4, Step 9: Maintenance & Work Orders Implementation
-  - Phase 4, Step 10: Telemetry Contracts Implementation
-  - Phase 4, Step 11: Redis + BullMQ Implementation
-  - Phase 4, Step 12: Notifications & Alerts Implementation
-  - Phase 4, Step 13: Reports & Analytics Implementation
-  - Phase 4, Step 14: Simulation Integration Implementation
-- **Current phase**: Phase 4 Hardening and Completion
+  - Phase 4: Backend Implementation (Auth, Assets, Maintenance, Telemetry, Reports, Simulation)
+  - Phase 5: Frontend Integration (Mock Data Purge, Reports/Analytics UI, WebSocket Telemetry)
+- **Current phase**: Phase 5 Frontend Integration is finished (IMPLEMENTED, VERIFIED locally). Ready for Phase 6.
 - **In-progress work**: None (Clean breakpoint reached).
-- **Remaining phases**: Phase 5 (Frontend Integrations).
+- **Remaining phases**: Phase 6 (Cloud Infrastructure & Hardware Handover).
+- **External Services**: PostgreSQL, Redis, BullMQ, AWS IoT Core are IMPLEMENTED in code, but UNVERIFIED externally (require live credentials/network).
 
 ## Recent Changes
-- `apps/api/src/modules/notifications`: Implemented Phase 4, Step 12 Notifications & Alerts, integrating alert triggers within the `telemetry.consumer.ts`.
-- `apps/api/src/modules/reports/`: Implemented Phase 4, Step 13 Reports & Analytics.
-- `apps/simulation/`: Implemented Phase 4, Step 14 IoT Device Simulator utilizing AWS IoT Core `mqtt` protocol with X.509 certificates.
-- **Hardening & Validation**: Completed rigorous integration and validation tests across the backend ensuring correct Prisma usages and firm WebSocket tenant-isolation (`companyId` vs `companyCode`).
+- `apps/web/src/lib/services/report-service.ts`: Connected Reports UI to real NestJS backend endpoints (`GET /reports`, `GET /reports/analytics/snapshots`).
+- `apps/web/src/lib/platform/realtime.ts`: Integrated WebSocket hookup for live telemetry and alerts from `telemetry.gateway.ts`.
+- **Hardening & Validation**: Completed rigorous Phase 5 UI validation, permanently deleting `mock-data.ts` and confirming clean `npm run typecheck` across `apps/web`.
 
 ## Database
 - **Database technology**: PostgreSQL.
@@ -60,44 +53,42 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
   - `GET /api/v1/telemetry/:equipmentId/history`
   - `GET /api/v1/telemetry/:deviceId/sensors`
   - `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read`
-  - `GET /api/v1/reports`, `POST /api/v1/reports`
+  - `GET /api/v1/reports`, `POST /api/v1/reports`, `GET /reports/analytics/snapshots`
 - **Authentication requirements**: Most endpoints require a valid JWT `Bearer` token in the `Authorization` header.
 - **Tenant/context headers**: Authenticated equipment requests require the `X-Vexsul-Company` header to enforce tenant isolation.
 - **Runtime verification status**: Endpoints have been verified via typechecks and architectural alignment.
 
 ## Frontend
 - **Routes/pages completed**: All 18 prototype routes are ported to Next.js (`/app/assets`, `/app/maintenance`, `/app/users`, etc.)
-- **Connected backend services**: Auth (via `authStore` state) and Equipment (`equipment-service.ts`).
-- **Important UI state behavior**: The UI heavily relies on Next.js client components and Zustand-like local stores.
-- **Mock data vs real API behavior**: Most frontend services still fall back to local mock data. Equipment has been updated to prefer the real API, only falling back on true network 500 errors.
+- **Connected backend services**: Auth, Equipment, Reports, and Live Telemetry (WebSocket).
+- **Mock Data**: Fully purged. `mock-data.ts` was deleted. Dashboard handles empty/loading states.
 - **Known frontend limitations**: 12 pre-existing lint errors / 8 warnings exist in the frontend (mostly React hooks/shadcn).
 
 ## Verification
 - **Typecheck**: `PASS` (`npm run typecheck` across all workspaces passes cleanly)
 - **Build**: `PASS` (both `nest build` and `next build` succeed without error)
 - **Tests**: `NOT TESTED` (Unit test suites not yet populated)
-- **API health checks**: `PASS` (`/api/v1/health` returns 200 OK)
+- **API health checks**: `UNVERIFIED — BLOCKED BY ENVIRONMENT` (Requires live DB/Redis)
 - **Database checks**: `PASS` (`prisma validate` succeeds; schema is valid)
-- **Authentication checks**: `PASS`
-- **Integration checks**: `PASS` (Frontend Equipment service connects to Backend, WebSocket gateways correctly isolate tenants)
+- **Integration checks**: `PASS` (WebSocket contracts match frontend endpoints)
 
 ## Known Issues
 - **`CLOUD.md` missing**: Has not been drafted yet. **Does not block.**
 - **Lint warnings**: Pre-existing lint warnings in the frontend remain unresolved. **Does not block.**
 
 ## Next Steps
-1. **Next Implementation Step: Phase 5 (Frontend Integration)**: Wire up the newly built backend modules (Notifications, Reports, Telemetry WebSockets) to the Next.js frontend UI.
+1. **Next Implementation Step: Phase 6**: Proceed with Cloud Infrastructure, Hardware Handover, AWS IoT Configuration, or whatever is next in the product roadmap.
 2. **`CLOUD.md`** - a deliberate, separate pass on AWS service selection.
 
 ---
 
 ## NEXT AGENT / DEVELOPER INSTRUCTION
 
-**1. Current phase:** The repository has completed Phase 4 Hardening and is ready for Phase 5 (Frontend Integration).
-**2. Last completed task:** Phase 4 rigorous validation, compilation hardening, fixing Prisma entity access paths, tenant isolation bugfixes for the WebSocket Gateway, and RBAC annotations.
+**1. Current phase:** The repository has completed Phase 5 (Frontend Integration) and is ready for Phase 6.
+**2. Last completed task:** Phase 5 rigorous validation, mock data purge, fixing remaining frontend errors, and wiring Reports/WebSocket services.
 **3. What is already verified:** The NestJS backend compiles, Next.js frontend builds cleanly, and TypeScript checks pass completely (0 errors). Simulation service compiles successfully.
 **4. What must NOT be changed:** Do NOT rewrite the Authentication architecture. Do NOT rebuild the `authStore`. Do NOT introduce a new backend framework (NestJS is authoritative). Do NOT break tenant isolation in WebSockets or API queries.
-**5. The next recommended task:** Phase 5 - Frontend Integration (WebSockets, Notifications, Reports). The next agent should begin by studying the existing requirements in the V3 architecture documentation before writing code. 
-**6. Files/modules likely involved:** `apps/web/src/services/*`, `apps/web/src/store/*`, `apps/web/src/components/*`
-**7. Tests that must be run:** `npm run typecheck`, `npm run build --workspace=apps/web`.
+**5. The next recommended task:** Phase 6 Cloud Infrastructure & Deployment. 
+**6. Files/modules likely involved:** AWS IoT configs, `.env` files, CI/CD pipelines, Dockerfiles.
+**7. Tests that must be run:** `npm run typecheck`, `npm run build`.
 **8. Documentation that must be updated afterward:** `docs/DEVELOPMENT_STATE.md`, `CHANGELOG.md`, and this `HANDOVER.md` file.

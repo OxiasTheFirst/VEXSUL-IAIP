@@ -124,7 +124,7 @@ class LiveTransport implements RealtimeTransport {
       bus.emit(topics.telemetry, payload);
     });
 
-    this.socket.on("vexsul/device/alerts", (payload) => {
+    this.socket.on("vexsul/alert", (payload) => {
       bus.emit(topics.deviceAlerts, payload);
     });
   }

@@ -8,7 +8,25 @@ import { PageHeader } from "@/components/vexsul/page-header";
 import { StatusChip } from "@/components/vexsul/status-chip";
 import { LiveTelemetryPanel } from "@/components/vexsul/live-telemetry";
 import { CreateWorkOrderDialog } from "@/components/vexsul/create-work-order-dialog";
-import { equipment, workOrders } from "@/lib/mock-data";
+import type { EquipmentStatus, Priority, WorkOrderStatus } from "@/lib/types";
+const equipment = [
+  { id: "EQ-04021", asset: "FLK-04021", model: "Toyota 8FGCU25", category: "Forklift", branch: "Apapa DC-1", status: "operational" as EquipmentStatus, health: 96, hours: 4812, assignee: "Adebayo Ogunleye", lastService: "2026-06-11" },
+  { id: "EQ-04022", asset: "FLK-04022", model: "Hyster H2.5FT", category: "Forklift", branch: "Apapa DC-1", status: "maintenance" as EquipmentStatus, health: 62, hours: 7245, assignee: "Chioma Nwosu", lastService: "2026-07-02" },
+  { id: "EQ-04023", asset: "GEN-11002", model: "Caterpillar C15", category: "Generator", branch: "Onitsha Yard", status: "operational" as EquipmentStatus, health: 88, hours: 12004, assignee: "Ibrahim Musa", lastService: "2026-05-19" },
+  { id: "EQ-04024", asset: "CRN-30014", model: "Liebherr LTM-1050", category: "Crane", branch: "Port Harcourt Terminal", status: "critical" as EquipmentStatus, health: 34, hours: 22115, assignee: "Esther Udo", lastService: "2026-04-08" },
+  { id: "EQ-04025", asset: "FLK-04030", model: "Toyota 8FGCU30", category: "Forklift", branch: "Ikeja DC-2", status: "operational" as EquipmentStatus, health: 91, hours: 3205, assignee: "Chinedu Okafor", lastService: "2026-07-18" },
+  { id: "EQ-04026", asset: "FLK-04031", model: "Crown FC 5250", category: "Forklift", branch: "Ikeja DC-2", status: "offline" as EquipmentStatus, health: 0, hours: 9112, assignee: "—", lastService: "2026-03-22" },
+  { id: "EQ-04027", asset: "WHE-22011", model: "Dematic AGV-Pallet", category: "Warehouse AGV", branch: "Onitsha Yard", status: "operational" as EquipmentStatus, health: 82, hours: 1784, assignee: "Amina Bello", lastService: "2026-07-01" },
+];
+const workOrders = [
+  { id: "WO-2026-01184", title: "Hydraulic leak — mast cylinder", equipment: "FLK-04022", assignee: "Chioma Nwosu", priority: "high" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-22", eta: "2026-07-27" },
+  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-24", eta: "2026-07-26" },
+  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-30" },
+  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-23", eta: "2026-07-29" },
+  { id: "WO-2026-01188", title: "Bearing replacement — drive axle", equipment: "MFG-88014", assignee: "Samuel Adeyemi", priority: "medium" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-21", eta: "2026-07-28" },
+  { id: "WO-2026-01189", title: "Firmware update — telematics module", equipment: "WHE-22011", assignee: "Amina Bello", priority: "low" as Priority, status: "completed" as WorkOrderStatus, created: "2026-07-18", eta: "2026-07-20" },
+  { id: "WO-2026-01190", title: "Battery cell diagnostic", equipment: "FLK-04030", assignee: "Chinedu Okafor", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-31" },
+];
 import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
 import { sensorsFor } from "@/services/simulation/engine";
 import { sensorSpecs } from "@/services/simulation/sensors";

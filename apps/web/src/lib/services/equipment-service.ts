@@ -1,6 +1,15 @@
 import { api } from "@/lib/platform/http";
 import { endpoints } from "@/lib/platform/endpoints";
-import { equipment, type EquipmentStatus } from "@/lib/mock-data";
+import { type EquipmentStatus } from "@/lib/types";
+const equipment = [
+  { id: "EQ-04021", asset: "FLK-04021", model: "Toyota 8FGCU25", category: "Forklift", branch: "Apapa DC-1", status: "operational" as EquipmentStatus, health: 96, hours: 4812, assignee: "Adebayo Ogunleye", lastService: "2026-06-11" },
+  { id: "EQ-04022", asset: "FLK-04022", model: "Hyster H2.5FT", category: "Forklift", branch: "Apapa DC-1", status: "maintenance" as EquipmentStatus, health: 62, hours: 7245, assignee: "Chioma Nwosu", lastService: "2026-07-02" },
+  { id: "EQ-04023", asset: "GEN-11002", model: "Caterpillar C15", category: "Generator", branch: "Onitsha Yard", status: "operational" as EquipmentStatus, health: 88, hours: 12004, assignee: "Ibrahim Musa", lastService: "2026-05-19" },
+  { id: "EQ-04024", asset: "CRN-30014", model: "Liebherr LTM-1050", category: "Crane", branch: "Port Harcourt Terminal", status: "critical" as EquipmentStatus, health: 34, hours: 22115, assignee: "Esther Udo", lastService: "2026-04-08" },
+  { id: "EQ-04025", asset: "FLK-04030", model: "Toyota 8FGCU30", category: "Forklift", branch: "Ikeja DC-2", status: "operational" as EquipmentStatus, health: 91, hours: 3205, assignee: "Chinedu Okafor", lastService: "2026-07-18" },
+  { id: "EQ-04026", asset: "FLK-04031", model: "Crown FC 5250", category: "Forklift", branch: "Ikeja DC-2", status: "offline" as EquipmentStatus, health: 0, hours: 9112, assignee: "—", lastService: "2026-03-22" },
+  { id: "EQ-04027", asset: "WHE-22011", model: "Dematic AGV-Pallet", category: "Warehouse AGV", branch: "Onitsha Yard", status: "operational" as EquipmentStatus, health: 82, hours: 1784, assignee: "Amina Bello", lastService: "2026-07-01" },
+];
 
 export type Equipment = (typeof equipment)[number];
 

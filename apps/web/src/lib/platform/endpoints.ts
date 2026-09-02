@@ -77,7 +77,7 @@ export const endpoints = {
   },
   reports: {
     list: "/reports",
-    generate: "/reports/generate",
+    create: "/reports",
     export: (id: string) => `/reports/${id}/export`,
   },
   notifications: {

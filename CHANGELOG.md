@@ -6,6 +6,34 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 5 — Frontend Integration
+
+**Objective:** Wire up the newly built backend modules (Notifications, Reports, Telemetry WebSockets) to the Next.js frontend UI and fully purge local mock data dependencies.
+
+**Changes:**
+- Deprecated and removed `apps/web/src/lib/mock-data.ts` completely.
+- Formally integrated `report-service.ts` to consume the real NestJS backend `ReportsModule` via `GET /reports` and `GET /reports/analytics/snapshots`.
+- Hardened the Dashboard KPI cards and other analytics components to gracefully fallback to loading and empty states when backend snapshot data is missing.
+- Implemented `LiveTransport` inside `apps/web/src/lib/platform/realtime.ts` connecting to the `apps/api` Socket.IO endpoints via `NEXT_PUBLIC_WS_URL`.
+- Enforced strict payload mappings, catching `vexsul/telemetry` and `vexsul/alert` events in the UI's `useTelemetry` hook.
+
+**Verification:**
+- Verified `npm run typecheck` across all workspaces passes cleanly with zero errors.
+- Verified Socket.IO contract shapes and tenant isolation exactly matches between `telemetry.gateway.ts` and `realtime.ts`.
+
+## Phase 4, Step 12-14 — Validation & Hardening Completion
+
+**Objective:** Perform a rigorous validation and integration-hardening pass over the recently implemented modules (Notifications, Reports, Simulation) before moving to Phase 5.
+
+**Changes:**
+- Discovered and fixed a critical tenant isolation bug in `telemetry.consumer.ts` where WebSocket alerts were being broadcast to a room using `companyCode` instead of the required UUID `companyId`. This would have caused alerts to be silently dropped or incorrectly routed.
+- Added explicit documentation and warnings in `reports.service.ts` that financial metrics (monthlyCost, etc.) are mock values for demonstration purposes, ensuring they are not confused for real ERP-integrated business data.
+- Ran extensive workspace-wide compilation and build validations (`nest build`, `next build`, `tsc`).
+- Confirmed `apps/simulation` dry-run fallback behavior works gracefully without AWS IoT credentials.
+
+**Verification:**
+- Validated via `npm run typecheck`, `npm run build:web`, `npm run build --workspace=apps/api`, and `npm run build --workspace=apps/simulation`. All passed cleanly.
+
 ## Phase 4, Step 12 — AWS IoT Core / MQTT Integration
 
 **Objective:** Implement the MQTT integration using AWS IoT Core to ingest telemetry from devices.

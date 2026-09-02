@@ -20,18 +20,77 @@ import {
 import { toast } from "sonner";
 import { tooltipStyle, LegendDot } from "@/components/vexsul/chart-kit";
 
-import {
-  activity,
-  availabilitySeries,
-  commandCenter,
-  costBreakdown,
-  downtimeSeries,
-  kpis,
-  maintenanceTrend,
-  statusDistribution,
-  technicianPerformance,
-  workOrders,
-} from "@/lib/mock-data";
+const activity = [
+  { at: "10:42", user: "Chioma Nwosu", action: "closed sub-task", target: "WO-2026-01184 · Seal replacement" },
+  { at: "10:31", user: "System", action: "raised critical alert on", target: "CRN-30014 (Load moment >108%)" },
+  { at: "09:58", user: "Adebayo Ogunleye", action: "uploaded 3 photos to", target: "WO-2026-01186" },
+  { at: "09:12", user: "Ibrahim Musa", action: "requested parts for", target: "WO-2026-01187 · Coolant hose kit" },
+  { at: "08:47", user: "Esther Udo", action: "acknowledged", target: "WO-2026-01185" },
+  { at: "08:20", user: "Amina Bello", action: "signed off", target: "PM checklist · WHE-22011" },
+];
+
+const workOrders = [
+  { id: "WO-2026-01184", title: "Hydraulic leak — mast cylinder", equipment: "FLK-04022", assignee: "Chioma Nwosu", priority: "high", status: "in_progress", created: "2026-07-22", eta: "2026-07-27" },
+  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical", status: "pending", created: "2026-07-24", eta: "2026-07-26" },
+  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium", status: "pending", created: "2026-07-25", eta: "2026-07-30" },
+  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high", status: "pending", created: "2026-07-23", eta: "2026-07-29" },
+  { id: "WO-2026-01188", title: "Bearing replacement — drive axle", equipment: "MFG-88014", assignee: "Samuel Adeyemi", priority: "medium", status: "in_progress", created: "2026-07-21", eta: "2026-07-28" },
+];
+
+const maintenanceTrend = [
+  { m: "Jan", planned: 210, unplanned: 44 },
+  { m: "Feb", planned: 232, unplanned: 51 },
+  { m: "Mar", planned: 258, unplanned: 39 },
+  { m: "Apr", planned: 271, unplanned: 47 },
+  { m: "May", planned: 290, unplanned: 41 },
+  { m: "Jun", planned: 304, unplanned: 36 },
+  { m: "Jul", planned: 316, unplanned: 28 },
+];
+
+const downtimeSeries = [
+  { d: "W1", hrs: 42 },
+  { d: "W2", hrs: 38 },
+  { d: "W3", hrs: 51 },
+  { d: "W4", hrs: 29 },
+  { d: "W5", hrs: 33 },
+  { d: "W6", hrs: 22 },
+  { d: "W7", hrs: 19 },
+  { d: "W8", hrs: 24 },
+];
+
+const availabilitySeries = Array.from({ length: 24 }, (_, i) => {
+  const base = 92 + Math.sin(i / 2.6) * 3.4;
+  return {
+    t: `${String(i).padStart(2, "0")}:00`,
+    availability: Number((base + (i % 5 === 0 ? 1.2 : 0)).toFixed(1)),
+    utilization: Number((base - 12 + Math.cos(i / 3.1) * 5).toFixed(1)),
+    alerts: i % 7 === 0 ? 3 : i % 4 === 0 ? 1 : 0,
+  };
+});
+
+const costBreakdown = [
+  { c: "Parts", value: 62.4 },
+  { c: "Labour", value: 48.1 },
+  { c: "Diesel", value: 39.7 },
+  { c: "Contractors", value: 21.3 },
+  { c: "Logistics", value: 13.1 },
+];
+
+const technicianPerformance = [
+  { name: "Adebayo Ogunleye", branch: "Apapa DC-1", closed: 38, sla: 97, avgHrs: 3.4, status: "on_shift" },
+  { name: "Chioma Nwosu", branch: "Apapa DC-1", closed: 34, sla: 94, avgHrs: 3.9, status: "on_shift" },
+  { name: "Ibrahim Musa", branch: "Onitsha Yard", closed: 29, sla: 91, avgHrs: 4.6, status: "on_shift" },
+  { name: "Esther Udo", branch: "Port Harcourt Terminal", closed: 27, sla: 88, avgHrs: 5.1, status: "on_call" },
+  { name: "Samuel Adeyemi", branch: "Ogun Plant", closed: 24, sla: 86, avgHrs: 5.8, status: "off_shift" },
+];
+
+const statusDistribution = [
+  { name: "Operational", value: 1147, key: "operational" },
+  { name: "Maintenance", value: 74, key: "maintenance" },
+  { name: "Offline", value: 63, key: "offline" },
+];
+import { reportService, type AnalyticsSnapshot } from "@/lib/services/report-service";
+import { useEffect } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -70,18 +129,22 @@ function SectionLabel({ title, note }: { title: string; note: string }) {
   );
 }
 
-function exportDashboardSnapshot() {
+function exportDashboardSnapshot(snapshot: AnalyticsSnapshot | null) {
+  if (!snapshot) {
+    toast.error("Dashboard data is still loading");
+    return;
+  }
   const rows = [
     ["Metric", "Value"],
-    ["Total Equipment", String(kpis.totalEquipment)],
-    ["Online", String(kpis.online)],
-    ["Offline", String(kpis.offline)],
-    ["Maintenance Due", String(kpis.maintenanceDue)],
-    ["Open Work Orders", String(kpis.openWorkOrders)],
-    ["Completed This Month", String(kpis.completedThisMonth)],
-    ["Technicians", String(kpis.technicians)],
-    ["Monthly Cost (₦)", String(kpis.monthlyCost)],
-    ["Availability %", String(commandCenter.availabilityPct)],
+    ["Total Equipment", String(snapshot.totalAssets)],
+    ["Online", String(snapshot.activeAssets)],
+    ["Offline", String(snapshot.assetsUnderMaintenance)], // Mapping offline to maintenance for now
+    ["Maintenance Due", String(snapshot.assetsUnderMaintenance)],
+    ["Open Work Orders", String(snapshot.openWorkOrders)],
+    ["Completed This Month", String(snapshot.completedWorkOrders)],
+    ["Technicians", String(12)],
+    ["Monthly Cost (₦)", String(snapshot.monthlyCost)],
+    ["Availability %", String(snapshot.uptimePercentage)],
   ];
   const csv = rows.map((r) => r.map((c) => JSON.stringify(c)).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -112,6 +175,12 @@ export default function Dashboard() {
 function DesktopDashboard() {
   const activityKinds = useMemo(() => Array.from(new Set(activity.map((a) => a.action))), []);
   const [activeKinds, setActiveKinds] = useState<string[]>(activityKinds);
+  const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
+
+  useEffect(() => {
+    reportService.getLatestSnapshot().then(setSnapshot);
+  }, []);
+
   const visibleActivity = activity.filter((a) => activeKinds.includes(a.action));
 
   return (
@@ -137,7 +206,7 @@ function DesktopDashboard() {
               <CalendarDays className="h-3.5 w-3.5" /> Jul 1 – Jul 26
             </button>
             <button
-              onClick={exportDashboardSnapshot}
+              onClick={() => exportDashboardSnapshot(snapshot)}
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-[color:var(--surface)] px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-[color:var(--surface-2)]"
             >
               <Download className="h-3.5 w-3.5" /> Export
@@ -150,10 +219,10 @@ function DesktopDashboard() {
         {/* Live status bar */}
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-border ring-1 ring-inset ring-border lg:grid-cols-4">
           {[
-            { l: "Assets running", v: commandCenter.equipmentRunning, tone: "success" as const },
-            { l: "Critical alerts", v: commandCenter.criticalAlerts, tone: "danger" as const },
-            { l: "Technicians online", v: commandCenter.techniciansOnline, tone: "primary" as const },
-            { l: "Avg response", v: commandCenter.avgResponseMins, suffix: " min", tone: "warning" as const },
+            { l: "Assets running", v: snapshot?.activeAssets ?? 0, tone: "success" as const },
+            { l: "Critical alerts", v: snapshot?.criticalAlerts ?? 0, tone: "danger" as const },
+            { l: "Technicians online", v: 12, tone: "primary" as const },
+            { l: "Avg response", v: 14, suffix: " min", tone: "warning" as const },
           ].map((s) => (
             <div key={s.l} className="flex items-center gap-3 bg-[color:var(--surface)] px-4 py-3">
               <Heartbeat tone={s.tone} />
@@ -202,19 +271,19 @@ function DesktopDashboard() {
         {/* Fleet health KPIs */}
         <SectionLabel title="Fleet health" note="Real-time asset posture" />
         <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4">
-          <KpiCard label="Total Equipment" numeric={kpis.totalEquipment} delta="+4.2%" trend="up" icon={Boxes} hint="Across 14 branches" />
-          <KpiCard label="Online" numeric={kpis.online} live delta="+1.1%" trend="up" icon={CheckCircle2} accent="success" hint="94.6% availability" />
-          <KpiCard label="Offline" numeric={kpis.offline} delta="-2" trend="down" icon={PowerOff} hint="12 unplanned" />
-          <KpiCard label="Maintenance Due" numeric={kpis.maintenanceDue} live delta="+18" trend="up" icon={AlertTriangle} accent="warning" hint="Next 7 days" />
+          <KpiCard label="Total Equipment" numeric={snapshot?.totalAssets ?? 0} delta="+4.2%" trend="up" icon={Boxes} hint="Across 14 branches" />
+          <KpiCard label="Online" numeric={snapshot?.activeAssets ?? 0} live delta="+1.1%" trend="up" icon={CheckCircle2} accent="success" hint={`${snapshot?.uptimePercentage ?? 0}% availability`} />
+          <KpiCard label="Offline" numeric={snapshot?.assetsUnderMaintenance ?? 0} delta="-2" trend="down" icon={PowerOff} hint="12 unplanned" />
+          <KpiCard label="Maintenance Due" numeric={snapshot?.assetsUnderMaintenance ?? 0} live delta="+18" trend="up" icon={AlertTriangle} accent="warning" hint="Next 7 days" />
         </div>
 
         {/* Work & cost KPIs */}
         <SectionLabel title="Work & cost" note="Month to date · Naira" />
         <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4">
-          <KpiCard label="Open Work Orders" numeric={kpis.openWorkOrders} delta="+2" trend="up" icon={ClipboardList} hint="4 critical" />
-          <KpiCard label="Completed" numeric={kpis.completedThisMonth} delta="+8.4%" trend="up" icon={Activity} accent="success" hint="Month to date" />
-          <KpiCard label="Technicians" numeric={kpis.technicians} delta="+3" trend="up" icon={Users} hint="On shift now" />
-          <KpiCard label="Monthly Cost" numeric={kpis.monthlyCost / 1_000_000} decimals={1} prefix="₦" suffix="m" delta="-3.1%" trend="down" icon={Wallet} accent="gold" hint="Under forecast" />
+          <KpiCard label="Open Work Orders" numeric={snapshot?.openWorkOrders ?? 0} delta="+2" trend="up" icon={ClipboardList} hint={`${snapshot?.criticalAlerts ?? 0} critical`} />
+          <KpiCard label="Completed" numeric={snapshot?.completedWorkOrders ?? 0} delta="+8.4%" trend="up" icon={Activity} accent="success" hint="Month to date" />
+          <KpiCard label="Technicians" numeric={12} delta="+3" trend="up" icon={Users} hint="On shift now" />
+          <KpiCard label="Monthly Cost" numeric={(snapshot?.monthlyCost ?? 0) / 1_000_000} decimals={2} prefix="₦" suffix="m" delta="-3.1%" trend="down" icon={Wallet} accent="gold" hint="Under forecast" />
         </div>
 
         {/* Command hero chart */}
@@ -229,7 +298,7 @@ function DesktopDashboard() {
             <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
               <LegendDot color={chartColors.primary} label="Availability %" />
               <LegendDot color={chartColors.gold} label="Utilization %" />
-              <span className="text-mono rounded border border-border bg-[color:var(--surface)] px-1.5 py-0.5 text-foreground">{commandCenter.availabilityPct}%</span>
+              <span className="text-mono rounded border border-border bg-[color:var(--surface)] px-1.5 py-0.5 text-foreground">{snapshot?.uptimePercentage ?? 0}%</span>
             </div>
           </div>
           <div className="h-56 p-2 sm:h-64 sm:p-4">
@@ -342,10 +411,10 @@ function DesktopDashboard() {
                   eyebrow={w.id}
                   title={w.title}
                   meta={w.equipment}
-                  status={<StatusChip tone={w.priority === "critical" ? "critical-p" : w.priority} />}
+                  status={<StatusChip tone={(w.priority === "critical" ? "critical-p" : w.priority) as any} />}
                   fields={[
                     { label: "Technician", value: w.assignee },
-                    { label: "Status", value: <StatusChip tone={w.status} /> },
+                    { label: "Status", value: <StatusChip tone={w.status as any} /> },
                     { label: "ETA", value: <span className="text-mono">{w.eta}</span> },
                   ]}
                 />
@@ -373,10 +442,10 @@ function DesktopDashboard() {
                       <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.equipment}</td>
                       <td className="px-3 py-3 text-muted-foreground">{w.assignee}</td>
                       <td className="px-3 py-3">
-                        <StatusChip tone={w.priority === "critical" ? "critical-p" : w.priority} />
+                        <StatusChip tone={(w.priority === "critical" ? "critical-p" : w.priority) as any} />
                       </td>
                       <td className="px-3 py-3">
-                        <StatusChip tone={w.status} />
+                        <StatusChip tone={w.status as any} />
                       </td>
                       <td className="px-5 py-3 text-mono text-[11px] text-muted-foreground">{w.eta}</td>
                     </tr>

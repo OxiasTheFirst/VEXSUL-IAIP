@@ -1,7 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { sites } from "@/lib/mock-data";
+export type EquipmentStatus = "operational" | "maintenance" | "offline" | "critical";
+
+const sites = [
+  { id: "S1", name: "Apapa DC-1", type: "Distribution Centre", city: "Apapa · Lagos", assets: 214, alerts: 2, status: "operational" as EquipmentStatus, x: 17, y: 74 },
+  { id: "S2", name: "Ikeja DC-2", type: "Warehouse", city: "Ikeja · Lagos", assets: 188, alerts: 0, status: "operational" as EquipmentStatus, x: 19, y: 68 },
+  { id: "S3", name: "Ogun Plant", type: "Manufacturing", city: "Abeokuta · Ogun", assets: 312, alerts: 1, status: "maintenance" as EquipmentStatus, x: 24, y: 63 },
+  { id: "S4", name: "Ibadan Hub", type: "Distribution Centre", city: "Ibadan · Oyo", assets: 96, alerts: 0, status: "operational" as EquipmentStatus, x: 26, y: 56 },
+  { id: "S5", name: "Onitsha Yard", type: "Industrial Site", city: "Onitsha · Anambra", assets: 156, alerts: 1, status: "operational" as EquipmentStatus, x: 52, y: 66 },
+  { id: "S6", name: "Aba Works", type: "Manufacturing", city: "Aba · Abia", assets: 74, alerts: 0, status: "operational" as EquipmentStatus, x: 60, y: 74 },
+  { id: "S7", name: "Port Harcourt Terminal", type: "Port Terminal", city: "Port Harcourt · Rivers", assets: 244, alerts: 3, status: "critical" as EquipmentStatus, x: 57, y: 84 },
+  { id: "S8", name: "Kaduna Depot", type: "Fleet Depot", city: "Kaduna · Kaduna", assets: 62, alerts: 0, status: "operational" as EquipmentStatus, x: 44, y: 30 },
+  { id: "S9", name: "Kano North", type: "Warehouse", city: "Kano · Kano", assets: 58, alerts: 1, status: "maintenance" as EquipmentStatus, x: 52, y: 16 },
+];
 import { Heartbeat } from "./animated-number";
 import { MapPin, Radio } from "lucide-react";
 

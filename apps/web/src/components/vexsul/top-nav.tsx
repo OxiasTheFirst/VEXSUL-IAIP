@@ -5,24 +5,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { company } from "@/lib/mock-data";
+const company = {
+  name: "PrimeLift Nigeria Ltd.",
+  code: "VX-8842-NG",
+  plan: "Enterprise",
+  branches: 14,
+  users: 328,
+};
 import { VexsulLogo } from "./logo";
 import { cn } from "@/lib/utils";
 import { authStore, type Session } from "@/lib/platform/auth";
 import { api } from "@/lib/platform/http";
 import { endpoints } from "@/lib/platform/endpoints";
 import { roleLabels } from "@/lib/platform/rbac";
+import { notificationService, type Notification } from "@/lib/services/notification-service";
 
 export function TopNav({ onOpenMenu }: { onOpenMenu?: () => void }) {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSession(authStore.getSession() ?? authStore.hydrate());
+    
+    // Load notifications
+    notificationService.list().then((notes) => {
+      setUnreadCount(notes.filter((n) => n.status !== "read").length);
+    });
+
     return authStore.subscribe(setSession);
   }, []);
 
@@ -122,12 +136,14 @@ export function TopNav({ onOpenMenu }: { onOpenMenu?: () => void }) {
 
         <IconBtn ariaLabel="Help" className="hidden lg:grid"><HelpCircle className="h-4 w-4" /></IconBtn>
 
-        <Link href="/app/notifications" aria-label="Notifications, 6 unread" className="relative">
+        <Link href="/app/notifications" aria-label={`Notifications, ${unreadCount} unread`} className="relative">
           <IconBtn ariaLabel="Notifications">
             <Bell className="h-5 w-5 md:h-4 md:w-4" />
-            <span className="text-mono absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground ring-2 ring-background">
-              6
-            </span>
+            {unreadCount > 0 && (
+              <span className="text-mono absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground ring-2 ring-background">
+                {unreadCount}
+              </span>
+            )}
           </IconBtn>
         </Link>
 

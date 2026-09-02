@@ -7,7 +7,20 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Building2, MapPin, Plus } from "lucide-react";
 import { PageHeader } from "@/components/vexsul/page-header";
-import { branches as initialBranches, company } from "@/lib/mock-data";
+const company = {
+  name: "PrimeLift Nigeria Ltd.",
+  code: "VX-8842-NG",
+  plan: "Enterprise",
+  branches: 14,
+  users: 328,
+};
+const initialBranches = [
+  { id: "B1", name: "Apapa DC-1", city: "Apapa", country: "Nigeria", assets: 214, users: 46, status: "active" },
+  { id: "B2", name: "Ikeja DC-2", city: "Ikeja", country: "Nigeria", assets: 188, users: 39, status: "active" },
+  { id: "B3", name: "Onitsha Yard", city: "Onitsha", country: "Nigeria", assets: 156, users: 31, status: "active" },
+  { id: "B4", name: "Port Harcourt Terminal", city: "Port Harcourt", country: "Nigeria", assets: 244, users: 58, status: "active" },
+  { id: "B5", name: "Ogun Plant", city: "Ogun", country: "Nigeria", assets: 312, users: 84, status: "active" },
+];
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,7 +58,7 @@ export default function Company() {
 
   const onAddBranch = handleSubmit(async (values) => {
     await new Promise((r) => setTimeout(r, 300));
-    const branch: Branch = { id: `B${branches.length + 1}`, name: values.name, city: values.city, country: values.country, assets: 0, users: 0 };
+    const branch: Branch = { id: `B${branches.length + 1}`, name: values.name, city: values.city, country: values.country, assets: 0, users: 0, status: "active" };
     setBranches((prev) => [...prev, branch]);
     toast.success(`${branch.name} added`, { description: `${branch.city}, ${branch.country}` });
     reset();

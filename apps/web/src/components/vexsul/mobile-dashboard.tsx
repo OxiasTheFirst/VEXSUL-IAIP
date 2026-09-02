@@ -2,26 +2,33 @@
 
 import Link from "next/link";
 import { lazy, Suspense, useState } from "react";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  Bell,
-  Boxes,
-  CalendarDays,
-  CheckCircle2,
-  ChevronDown,
-  ClipboardList,
-  FileBarChart2,
-  HardHat,
-  PowerOff,
-  QrCode,
-  Wrench,
-} from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, Bell, Boxes, CalendarDays, CheckCircle2, ChevronDown, ClipboardList, FileBarChart2, HardHat, PowerOff, QrCode, Wrench } from "lucide-react";
 import { AnimatedNumber, Heartbeat } from "./animated-number";
 import { StatusChip } from "./status-chip";
 import { cn } from "@/lib/utils";
-import { activity, commandCenter, kpis, notifications, workOrders } from "@/lib/mock-data";
+import { type Priority, type WorkOrderStatus } from "@/lib/types";
+
+const workOrders = [
+  { id: "WO-2026-01184", title: "Hydraulic leak — mast cylinder", equipment: "FLK-04022", assignee: "Chioma Nwosu", priority: "high" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-22", eta: "2026-07-27" },
+  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-24", eta: "2026-07-26" },
+  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-30" },
+  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-23", eta: "2026-07-29" },
+  { id: "WO-2026-01188", title: "Bearing replacement — drive axle", equipment: "MFG-88014", assignee: "Samuel Adeyemi", priority: "medium" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-21", eta: "2026-07-28" },
+  { id: "WO-2026-01189", title: "Firmware update — telematics module", equipment: "WHE-22011", assignee: "Amina Bello", priority: "low" as Priority, status: "completed" as WorkOrderStatus, created: "2026-07-18", eta: "2026-07-20" },
+  { id: "WO-2026-01190", title: "Battery cell diagnostic", equipment: "FLK-04030", assignee: "Chinedu Okafor", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-31" },
+];
+
+const activity = [
+  { at: "10:42", user: "Chioma Nwosu", action: "closed sub-task", target: "WO-2026-01184 · Seal replacement" },
+  { at: "10:31", user: "System", action: "raised critical alert on", target: "CRN-30014 (Load moment >108%)" },
+  { at: "09:58", user: "Adebayo Ogunleye", action: "uploaded 3 photos to", target: "WO-2026-01186" },
+  { at: "09:12", user: "Ibrahim Musa", action: "requested parts for", target: "WO-2026-01187 · Coolant hose kit" },
+  { at: "08:47", user: "Esther Udo", action: "acknowledged", target: "WO-2026-01185" },
+  { at: "08:20", user: "Amina Bello", action: "signed off", target: "PM checklist · WHE-22011" },
+];
+import { reportService, type AnalyticsSnapshot } from "@/lib/services/report-service";
+import { notificationService, type Notification } from "@/lib/services/notification-service";
+import { useEffect } from "react";
 
 const MobileCharts = lazy(() => import("./mobile-charts"));
 
@@ -92,6 +99,14 @@ function ViewAll({ to, label = "View all" }: { to: string; label?: string }) {
 /* ------------------------------------------------------------- dashboard */
 
 export function MobileDashboard() {
+  const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  useEffect(() => {
+    reportService.getLatestSnapshot().then(setSnapshot);
+    notificationService.list().then(setNotifications);
+  }, []);
+
   return (
     <div className="animate-fade-in space-y-3 p-3 pb-6">
       {/* Greeting */}
@@ -106,38 +121,38 @@ export function MobileDashboard() {
       {/* 1 — Operations overview (swipeable KPIs) */}
       <div className="-mx-3 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex snap-x snap-mandatory gap-3">
-          {[
-            { l: "Equipment Running", v: commandCenter.equipmentRunning, i: CheckCircle2, tone: "success" as const },
-            { l: "Equipment Offline", v: commandCenter.equipmentOffline, i: PowerOff, tone: "danger" as const },
-            { l: "Maintenance Due", v: commandCenter.maintenanceDue, i: Wrench, tone: "warning" as const },
-            { l: "Critical Alerts", v: commandCenter.criticalAlerts, i: AlertTriangle, tone: "danger" as const },
-            { l: "Technicians Online", v: commandCenter.techniciansOnline, i: HardHat, tone: "primary" as const },
-            { l: "Work Orders Today", v: commandCenter.activeWorkOrders, i: ClipboardList, tone: "primary" as const },
-          ].map((k) => (
-            <article
-              key={k.l}
-              className="w-[9.5rem] shrink-0 snap-start vx-card p-4"
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className={cn(
-                    "grid h-8 w-8 place-items-center rounded-md ring-1 ring-inset",
-                    k.tone === "success" && "bg-[color:var(--success)]/12 text-[color:var(--success)] ring-[color:var(--success)]/25",
-                    k.tone === "warning" && "bg-[color:var(--warning)]/12 text-[color:var(--warning)] ring-[color:var(--warning)]/25",
-                    k.tone === "danger" && "bg-destructive/12 text-destructive ring-destructive/25",
-                    k.tone === "primary" && "bg-primary/12 text-primary ring-primary/25",
-                  )}
-                >
-                  <k.i className="h-4 w-4" strokeWidth={1.75} />
-                </span>
-                <Heartbeat tone={k.tone} />
-              </div>
-              <p className="text-mono mt-3 text-[24px] font-semibold leading-none text-foreground">
-                <AnimatedNumber value={k.v} />
-              </p>
-              <p className="mt-1.5 text-[11px] leading-tight text-muted-foreground">{k.l}</p>
-            </article>
-          ))}
+            {[
+              { l: "Equipment Running", v: snapshot?.activeAssets ?? 0, i: CheckCircle2, tone: "success" as const },
+              { l: "Equipment Offline", v: snapshot?.assetsUnderMaintenance ?? 0, i: PowerOff, tone: "danger" as const },
+              { l: "Maintenance Due", v: snapshot?.assetsUnderMaintenance ?? 0, i: Wrench, tone: "warning" as const },
+              { l: "Critical Alerts", v: snapshot?.criticalAlerts ?? 0, i: AlertTriangle, tone: "danger" as const },
+              { l: "Technicians Online", v: 12, i: HardHat, tone: "primary" as const },
+              { l: "Work Orders Today", v: snapshot?.openWorkOrders ?? 0, i: ClipboardList, tone: "primary" as const },
+            ].map((k) => (
+              <article
+                key={k.l}
+                className="w-[9.5rem] shrink-0 snap-start vx-card p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={cn(
+                      "grid h-8 w-8 place-items-center rounded-md ring-1 ring-inset",
+                      k.tone === "success" && "bg-[color:var(--success)]/12 text-[color:var(--success)] ring-[color:var(--success)]/25",
+                      k.tone === "warning" && "bg-[color:var(--warning)]/12 text-[color:var(--warning)] ring-[color:var(--warning)]/25",
+                      k.tone === "danger" && "bg-destructive/12 text-destructive ring-destructive/25",
+                      k.tone === "primary" && "bg-primary/12 text-primary ring-primary/25",
+                    )}
+                  >
+                    <k.i className="h-4 w-4" strokeWidth={1.75} />
+                  </span>
+                  <Heartbeat tone={k.tone} />
+                </div>
+                <p className="text-mono mt-3 text-[24px] font-semibold leading-none text-foreground">
+                  <AnimatedNumber value={k.v} />
+                </p>
+                <p className="mt-1.5 text-[11px] leading-tight text-muted-foreground">{k.l}</p>
+              </article>
+            ))}
         </div>
       </div>
 
@@ -170,18 +185,18 @@ export function MobileDashboard() {
           <div className="flex items-baseline justify-between">
             <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Equipment Health</span>
             <span className="text-mono text-[15px] font-semibold text-[color:var(--success)]">
-              <AnimatedNumber value={commandCenter.availabilityPct} decimals={1} suffix="%" />
+              <AnimatedNumber value={snapshot?.uptimePercentage ?? 0} decimals={1} suffix="%" />
             </span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
-            <div className="h-full rounded-full bg-[color:var(--success)]" style={{ width: `${commandCenter.availabilityPct}%` }} />
+            <div className="h-full rounded-full bg-[color:var(--success)]" style={{ width: `${snapshot?.uptimePercentage ?? 0}%` }} />
           </div>
         </div>
         <dl className="grid grid-cols-3 gap-2">
           {[
-            { l: "Online", v: kpis.online, c: "text-[color:var(--success)]" },
-            { l: "Offline", v: kpis.offline, c: "text-destructive" },
-            { l: "Due", v: kpis.maintenanceDue, c: "text-[color:var(--warning)]" },
+            { l: "Online", v: snapshot?.activeAssets ?? 0, c: "text-[color:var(--success)]" },
+            { l: "Offline", v: snapshot?.assetsUnderMaintenance ?? 0, c: "text-destructive" },
+            { l: "Due", v: snapshot?.assetsUnderMaintenance ?? 0, c: "text-[color:var(--warning)]" },
           ].map((s) => (
             <div key={s.l} className="rounded-lg border border-border bg-[color:var(--surface-2)] p-3 text-center">
               <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{s.l}</dt>
@@ -253,24 +268,27 @@ export function MobileDashboard() {
       </Section>
 
       {/* 6 — Notifications */}
-      <Section title="Notifications" note={`${notifications.filter((n) => !n.read).length} unread`} action={<ViewAll to="/app/notifications" />}>
+      <Section title="Notifications" note={`${notifications.filter((n) => n.status !== "read").length} unread`} action={<ViewAll to="/app/notifications" />}>
         <ul className="space-y-2">
-          {notifications.slice(0, 4).map((n) => (
-            <li
-              key={n.id}
-              className={cn(
-                "flex gap-2.5 rounded-lg border p-3",
-                n.read ? "border-border bg-[color:var(--surface-2)]" : "border-primary/30 bg-primary/[0.07]",
-              )}
-            >
-              <Bell className={cn("mt-0.5 h-4 w-4 shrink-0", n.read ? "text-muted-foreground" : "text-primary")} strokeWidth={1.75} />
-              <div className="min-w-0">
-                <p className={cn("text-[12.5px] leading-snug", n.read ? "text-muted-foreground" : "font-medium text-foreground")}>{n.title}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">{n.meta}</p>
-              </div>
-              {!n.read && <span className="ml-auto mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
-            </li>
-          ))}
+          {notifications.slice(0, 4).map((n) => {
+            const isRead = n.status === "read";
+            return (
+              <li
+                key={n.id}
+                className={cn(
+                  "flex gap-2.5 rounded-lg border p-3",
+                  isRead ? "border-border bg-[color:var(--surface-2)]" : "border-primary/30 bg-primary/[0.07]",
+                )}
+              >
+                <Bell className={cn("mt-0.5 h-4 w-4 shrink-0", isRead ? "text-muted-foreground" : "text-primary")} strokeWidth={1.75} />
+                <div className="min-w-0">
+                  <p className={cn("text-[12.5px] leading-snug", isRead ? "text-muted-foreground" : "font-medium text-foreground")}>{n.title}</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">{n.message}</p>
+                </div>
+                {!isRead && <span className="ml-auto mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+              </li>
+            );
+          })}
         </ul>
         <Link
           href="/app/notifications"

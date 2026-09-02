@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { deviceService, type Device, type DeviceType } from "@/lib/services/device-service";
 import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
-import type { EquipmentStatus } from "@/lib/mock-data";
+import type { EquipmentStatus } from "@/lib/types";
 
 const registerSchema = z.object({
   deviceName: z.string().min(3, "Device name is required"),

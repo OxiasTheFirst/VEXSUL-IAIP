@@ -3,7 +3,7 @@
  */
 import { endpoints } from "@/lib/platform/endpoints";
 import { api } from "@/lib/platform/http";
-import { type Priority, type WorkOrderStatus } from "@/lib/mock-data";
+import { type Priority, type WorkOrderStatus } from "@/lib/types";
 
 export interface WorkOrder {
   id: string;
