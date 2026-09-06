@@ -60,6 +60,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (cause) {
+    const errorDetails = {
+      method,
+      path,
+      url: buildUrl(path, query),
+      status: 0,
+      networkError: cause instanceof Error ? cause.message : String(cause),
+    };
+    console.error("[API_ERROR]", JSON.stringify(errorDetails, null, 2));
     throw new ApiError(0, "VEXSUL API unreachable", cause);
   }
 
@@ -69,28 +77,41 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    const detail = (await response.json().catch(() => undefined)) as { message?: string | string[] } | undefined;
+    let bodyText = "";
+    try {
+      bodyText = await response.text();
+    } catch {
+      bodyText = "Could not read response body";
+    }
+
+    let detail: any;
+    try {
+      detail = JSON.parse(bodyText);
+    } catch {
+      detail = undefined;
+    }
+
     const message = Array.isArray(detail?.message)
       ? detail.message.join(", ")
-      : detail?.message || `${method} ${path} failed`;
+      : detail?.message || detail?.error || `${method} ${path} failed`;
       
-    if (response.status >= 500) {
-      console.error("[API_ERROR]", {
-        method,
-        path,
-        url: buildUrl(path, query),
-        status: response.status,
-        headers,
-        detail,
-        message,
-      });
-      // Try to log it locally if on server
-      if (typeof window === 'undefined') {
-        try {
-          const fs = require('fs');
-          fs.appendFileSync('vexsul-500-error.log', JSON.stringify({ method, path, status: response.status, message }) + '\n');
-        } catch (e) {}
-      }
+    const errorDetails = {
+      method,
+      path,
+      url: buildUrl(path, query),
+      status: response.status,
+      responseBody: bodyText,
+      parsedMessage: message,
+    };
+    
+    console.error("[API_ERROR]", JSON.stringify(errorDetails, null, 2));
+
+    // Try to log it locally if on server
+    if (typeof window === 'undefined') {
+      try {
+        const fs = require('fs');
+        fs.appendFileSync('vexsul-error.log', JSON.stringify(errorDetails) + '\n');
+      } catch (e) {}
     }
 
     throw new ApiError(response.status, message, detail);

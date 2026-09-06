@@ -11,7 +11,17 @@ import { Heartbeat } from "./animated-number";
 import { navGroups, type NavItem } from "./nav-config";
 import { notificationService } from "@/lib/services/notification-service";
 import { workOrderService } from "@/lib/services/work-order-service";
+import { api } from "@/lib/platform/http";
 
+function useHealthStatus() {
+  const [status, setStatus] = useState<string | null>(null);
+  useEffect(() => {
+    api.get<{ status: string }>('/health')
+      .then(res => setStatus(res?.status ?? "unavailable"))
+      .catch(() => setStatus("unavailable"));
+  }, []);
+  return status;
+}
 
 function useIsActive() {
   const pathname = usePathname();
@@ -27,6 +37,7 @@ export function AppSidebar({
   onToggleCollapse?: () => void;
 }) {
   const [badges, setBadges] = useState<Record<string, string>>({});
+  const healthStatus = useHealthStatus();
 
   useEffect(() => {
     Promise.all([
@@ -68,14 +79,13 @@ export function AppSidebar({
       </nav>
 
       <div className={cn("border-t border-sidebar-border", collapsed ? "p-2" : "p-3")}>
-        {!collapsed && (
+        {!collapsed && healthStatus && (
           <div className="mb-3 rounded-md bg-[color:var(--surface)] p-3 ring-1 ring-inset ring-border/70">
             <div className="flex items-center gap-2">
               <Heartbeat />
               <span className="text-[11px] font-medium text-muted-foreground">System Status</span>
             </div>
-            <p className="mt-1 text-xs text-foreground">All ingestion pipelines operational</p>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">99.982% · 30-day SLA</p>
+            <p className="mt-1 text-xs text-foreground capitalize">{healthStatus === "ok" ? "All ingestion pipelines operational" : `Pipelines ${healthStatus}`}</p>
           </div>
         )}
 
@@ -130,6 +140,7 @@ export function MobileNavDrawer({ open, onClose }: { open: boolean; onClose: () 
   }, [open, onClose]);
 
   const [badges, setBadges] = useState<Record<string, string>>({});
+  const healthStatus = useHealthStatus();
 
   useEffect(() => {
     if (!open) return;
@@ -184,10 +195,14 @@ export function MobileNavDrawer({ open, onClose }: { open: boolean; onClose: () 
         </nav>
 
         <div className="shrink-0 border-t border-sidebar-border p-3">
-          <div className="mb-3 flex items-center gap-2 rounded-md bg-[color:var(--surface)] p-3 ring-1 ring-inset ring-border/70">
-            <Heartbeat />
-            <span className="text-[11px] text-muted-foreground">All pipelines operational · 99.982%</span>
-          </div>
+          {healthStatus && (
+            <div className="mb-3 flex items-center gap-2 rounded-md bg-[color:var(--surface)] p-3 ring-1 ring-inset ring-border/70">
+              <Heartbeat />
+              <span className="text-[11px] text-muted-foreground capitalize">
+                {healthStatus === "ok" ? "All pipelines operational" : `Pipelines ${healthStatus}`}
+              </span>
+            </div>
+          )}
           <Link
             href="/login"
             onClick={onClose}

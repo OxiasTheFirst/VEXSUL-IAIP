@@ -110,14 +110,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const collapsed = override ?? !isWide;
 
   return (
-    <div className="flex min-h-dvh w-full bg-background">
+    <div className="flex h-dvh w-full overflow-hidden bg-background">
       <AppSidebar collapsed={collapsed} onToggleCollapse={() => setOverride(!collapsed)} />
 
       <MobileNavDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col h-full">
         <TopNav onOpenMenu={() => setDrawerOpen(true)} />
-        <main className="w-full flex-1 overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
+        <main className="w-full flex-1 overflow-y-auto overflow-x-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
           <div className="mx-auto w-full max-w-[1920px]">{children}</div>
         </main>
       </div>

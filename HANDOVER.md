@@ -29,6 +29,7 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
 - **External Services**: PostgreSQL is available locally. Redis is currently unavailable locally, but the NestJS backend has been updated to boot gracefully without it by bypassing BullMQ initialization dynamically. Local runtime verification is now unblocked.
 
 ## Recent Changes
+- **Phase 5.6 Bug Fixes**: Fixed `apiRequest` error swallowing, fixed dashboard data persistence on company updates by properly syncing the session, wired up real `/api/v1/health` for the sidebar pipeline status, and implemented independent scrolling for the sidebar and dashboard layouts.
 - `apps/web/src/lib/services/report-service.ts`: Connected Reports UI to real NestJS backend endpoints (`GET /reports`, `GET /reports/analytics/snapshots`).
 - `apps/web/src/lib/platform/realtime.ts`: Integrated WebSocket hookup for live telemetry and alerts from `telemetry.gateway.ts`.
 - **Hardening & Validation**: Completed rigorous Phase 5.5 UI validation, permanently deleting `mock-data.ts` and confirming clean `npm run typecheck` across `apps/web`.

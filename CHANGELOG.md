@@ -18,7 +18,8 @@ For a full snapshot of current state, see
 - Updated `health.controller.ts` to report `status: "degraded"` and `redis: "unavailable"` when Redis is down.
 - Ensured production mode correctly fails to boot when Redis is unavailable, maintaining isolation and security.
 - Verified that the backend successfully boots locally without Redis and that the frontend loads correctly.
-- **Result:** Local runtime acceptance testing in the browser is explicitly UNBLOCKED. The application degrades gracefully during local development by rejecting queue operations explicitly, without compromising production queue behavior.
+- Implemented four critical frontend bug fixes during local testing: fixed `apiRequest` error hiding, resolved dashboard persistence on company profile updates by syncing session state, replaced hardcoded pipeline metrics with a real-time `GET /api/v1/health` check in the sidebar, and corrected the layout structure to allow independent dashboard and sidebar scrolling.
+- **Result:** Local runtime acceptance testing in the browser is explicitly UNBLOCKED and frontend UX issues have been resolved. The application degrades gracefully during local development by rejecting queue operations explicitly, without compromising production queue behavior.
 
 ## Phase 5.5 — Product Data & Frontend Completion Audit (Login 404 Fix)
 

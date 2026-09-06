@@ -118,6 +118,11 @@ Scope implemented:
   2. The missing local Redis instance issue (port 6379 closed) was resolved by making Redis and BullMQ queues gracefully optional during local development (`process.env.REDIS_AVAILABLE`). The backend no longer crashes with `ECONNREFUSED` and boots successfully locally.
   3. Validated PostgreSQL listener (port 5432 ok).
   4. Local API health (`GET /api/v1/health`) and frontend boot (`http://localhost:3000/login`) have been fully verified.
+  5. Implemented critical frontend bug fixes during local testing: 
+     - Fixed `apiRequest` to ensure full API error context (status, payload) is logged and not swallowed as `{}`.
+     - Fixed dashboard data persistence by ensuring session context is explicitly updated when the company profile is edited.
+     - Replaced hardcoded pipeline SLA numbers with real-time `GET /api/v1/health` status in the sidebar.
+     - Fixed independent viewport scrolling for the dashboard layout, so the sidebar remains fixed.
 
 ## Known issues
 

@@ -26,8 +26,21 @@ export const companyService = {
   /** PATCH /companies/me */
   async update(input: Partial<CompanyProfile>): Promise<CompanyProfile> {
     const res = await api.patch<{ data: CompanyProfile }>("/companies/me", input);
-    // Hydrate authStore so the UI immediately reflects company changes if stored in session
-    await authStore.hydrate();
+    
+    const session = authStore.getSession();
+    if (session && session.user) {
+      authStore.setSession({
+        ...session,
+        user: {
+          ...session.user,
+          company: {
+            ...session.user.company,
+            ...res.data,
+          } as any,
+        },
+      });
+    }
+
     return res.data;
   },
 };
