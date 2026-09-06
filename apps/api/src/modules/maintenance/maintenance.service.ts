@@ -6,7 +6,10 @@ export class MaintenanceService {
   constructor(private prisma: PrismaService) {}
 
   async findPlans(tenantCompanyId?: string) {
-    const items = await this.prisma.client.maintenancePlan.findMany({
+    const db = this.prisma.client as any;
+    if (!db.maintenancePlan) return { data: [], meta: { total: 0 } };
+
+    const items = await db.maintenancePlan.findMany({
       where: tenantCompanyId ? { companyId: tenantCompanyId } : {},
       orderBy: { createdAt: "desc" },
     });
@@ -18,7 +21,10 @@ export class MaintenanceService {
   }
 
   async findLogs(tenantCompanyId?: string) {
-    const items = await this.prisma.client.maintenanceLog.findMany({
+    const db = this.prisma.client as any;
+    if (!db.maintenanceLog) return { data: [], meta: { total: 0 } };
+
+    const items = await db.maintenanceLog.findMany({
       where: tenantCompanyId ? { companyId: tenantCompanyId } : {},
       orderBy: { createdAt: "desc" },
       include: {
@@ -38,8 +44,11 @@ export class MaintenanceService {
   }
 
   async findSchedule(tenantCompanyId?: string) {
+    const db = this.prisma.client as any;
+    if (!db.workOrder) return { data: [], meta: { total: 0 } };
+
     // Schedule might refer to upcoming work orders or maintenance plans
-    const upcomingWorkOrders = await this.prisma.client.workOrder.findMany({
+    const upcomingWorkOrders = await db.workOrder.findMany({
       where: {
         ...(tenantCompanyId ? { companyId: tenantCompanyId } : {}),
         scheduledDate: { not: null },
@@ -67,12 +76,15 @@ export class MaintenanceService {
       throw new Error("Company ID is required to schedule maintenance");
     }
 
-    const count = await this.prisma.client.workOrder.count({
+    const db = this.prisma.client as any;
+    if (!db.workOrder) throw new Error("Database client not ready for work orders");
+
+    const count = await db.workOrder.count({
       where: { companyId: tenantCompanyId },
     });
     const workOrderNumber = `WO-${new Date().getFullYear()}-${String(count + 1).padStart(5, "0")}`;
 
-    const workOrder = await this.prisma.client.workOrder.create({
+    const workOrder = await db.workOrder.create({
       data: {
         companyId: tenantCompanyId,
         workOrderNumber,

@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Copy, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/vexsul/page-header";
-const company = {
-  name: "PrimeLift Nigeria Ltd.",
-  code: "VX-8842-NG",
+import { authStore, type Session } from "@/lib/platform/auth";
+
+const companyFallback = {
+  name: "Organisation",
+  code: "VX-0000",
   plan: "Enterprise",
-  branches: 14,
-  users: 328,
+  branches: 0,
+  users: 1,
 };
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,17 +48,27 @@ const nav: { id: TabId; label: string }[] = [
 ];
 
 type ApiKey = { l: string; k: string; s: string; c: string };
-const initialKeys: ApiKey[] = [
-  { l: "Production telemetry ingest", k: "vxs_live_a04c…9821", s: "telemetry:write", c: "2026-03-14" },
-  { l: "SAP PM integration", k: "vxs_live_b12f…4a01", s: "workorders:*", c: "2026-01-08" },
-  { l: "PowerBI read-only", k: "vxs_live_c88a…dd02", s: "analytics:read", c: "2025-11-22" },
-];
+const initialKeys: ApiKey[] = [];
 
 function randomKey() {
   return `vxs_live_${Math.random().toString(16).slice(2, 6)}…${Math.random().toString(16).slice(2, 6)}`;
 }
 
 export default function Settings() {
+  const [session, setSession] = useState<Session | null>(null);
+
+  useEffect(() => {
+    setSession(authStore.getSession() ?? authStore.hydrate());
+    return authStore.subscribe(setSession);
+  }, []);
+
+  const company = session?.user?.company ? {
+    name: session.user.company.name,
+    code: session.user.company.code,
+    plan: "Enterprise",
+    users: 1,
+  } : companyFallback;
+
   const [tab, setTab] = useState<TabId>("security");
 
   // Security toggles
@@ -68,8 +80,14 @@ export default function Settings() {
   });
 
   // General workspace fields
-  const [workspaceName, setWorkspaceName] = useState(company.name);
+  const [workspaceName, setWorkspaceName] = useState("");
   const [timezone, setTimezone] = useState("Africa/Lagos (WAT, UTC+1)");
+
+  useEffect(() => {
+    if (company.name && !workspaceName) {
+      setWorkspaceName(company.name);
+    }
+  }, [company.name, workspaceName]);
 
   // API keys
   const [keys, setKeys] = useState<ApiKey[]>(initialKeys);

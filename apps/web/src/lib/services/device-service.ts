@@ -28,36 +28,7 @@ export interface Device {
   createdAt: string;
 }
 
-let store: Device[] = [
-  {
-    id: "dvc-001",
-    deviceName: "Temp Sensor Alpha",
-    deviceCode: "DVC-39A4B2",
-    status: "online",
-    batteryLevel: 92,
-    signalStrength: -65,
-    lastSeen: new Date().toISOString(),
-    macAddress: "00:1A:2B:3C:4D:5E",
-    firmwareVersion: "2.1.4",
-    deviceType: { id: "dt-1", name: "Environmental Sensor", protocol: "wifi", description: "Temperature, Humidity, Air Quality" },
-    equipment: { id: "EQ-04021", assetCode: "FLK-04021", model: "Toyota 8FGCU25" },
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "dvc-002",
-    deviceName: "Vibration Monitor X1",
-    deviceCode: "DVC-8F7C6D",
-    status: "offline",
-    batteryLevel: 15,
-    signalStrength: -90,
-    lastSeen: new Date(Date.now() - 86400000).toISOString(), // 1 day ago
-    macAddress: "00:1A:2B:3C:4D:5F",
-    firmwareVersion: "1.0.2",
-    deviceType: { id: "dt-2", name: "Vibration Monitor", protocol: "lora", description: "Motor and pump vibration analysis" },
-    equipment: { id: "EQ-04028", assetCode: "MFG-88014", model: "Siemens SIMOTICS-XP" },
-    createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
-  }
-];
+let store: Device[] = [];
 
 export const deviceService = {
   /** GET /devices */

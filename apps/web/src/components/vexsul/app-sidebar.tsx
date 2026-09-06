@@ -4,11 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { VexsulLogo } from "./logo";
 import { cn } from "@/lib/utils";
 import { Heartbeat } from "./animated-number";
 import { navGroups, type NavItem } from "./nav-config";
+import { notificationService } from "@/lib/services/notification-service";
+import { workOrderService } from "@/lib/services/work-order-service";
+
 
 function useIsActive() {
   const pathname = usePathname();
@@ -23,6 +26,24 @@ export function AppSidebar({
   collapsed?: boolean;
   onToggleCollapse?: () => void;
 }) {
+  const [badges, setBadges] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    Promise.all([
+      notificationService.list(),
+      workOrderService.list({ status: "pending" }),
+    ]).then(([notes, wos]) => {
+      const unread = notes.filter((n) => n.status !== "read").length;
+      const woCount = wos.length;
+      
+      const newBadges: Record<string, string> = {};
+      if (unread > 0) newBadges["Notifications"] = unread.toString();
+      if (woCount > 0) newBadges["Work Orders"] = woCount.toString();
+      
+      setBadges(newBadges);
+    });
+  }, []);
+
   return (
     <aside
       className={cn(
@@ -43,7 +64,7 @@ export function AppSidebar({
       </div>
 
       <nav className={cn("flex-1 overflow-y-auto py-4", collapsed ? "px-2" : "px-3")} aria-label="Main">
-        <NavGroups collapsed={collapsed} />
+        <NavGroups collapsed={collapsed} badges={badges} />
       </nav>
 
       <div className={cn("border-t border-sidebar-border", collapsed ? "p-2" : "p-3")}>
@@ -108,6 +129,25 @@ export function MobileNavDrawer({ open, onClose }: { open: boolean; onClose: () 
     };
   }, [open, onClose]);
 
+  const [badges, setBadges] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!open) return;
+    Promise.all([
+      notificationService.list(),
+      workOrderService.list({ status: "pending" }),
+    ]).then(([notes, wos]) => {
+      const unread = notes.filter((n) => n.status !== "read").length;
+      const woCount = wos.length;
+      
+      const newBadges: Record<string, string> = {};
+      if (unread > 0) newBadges["Notifications"] = unread.toString();
+      if (woCount > 0) newBadges["Work Orders"] = woCount.toString();
+      
+      setBadges(newBadges);
+    });
+  }, [open]);
+
   return (
     <div className={cn("md:hidden", !open && "pointer-events-none")} aria-hidden={!open}>
       <div
@@ -140,7 +180,7 @@ export function MobileNavDrawer({ open, onClose }: { open: boolean; onClose: () 
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Mobile">
-          <NavGroups onNavigate={onClose} touch />
+          <NavGroups onNavigate={onClose} touch badges={badges} />
         </nav>
 
         <div className="shrink-0 border-t border-sidebar-border p-3">
@@ -161,7 +201,7 @@ export function MobileNavDrawer({ open, onClose }: { open: boolean; onClose: () 
   );
 }
 
-function NavGroups({ collapsed, onNavigate, touch }: { collapsed?: boolean; onNavigate?: () => void; touch?: boolean }) {
+function NavGroups({ collapsed, onNavigate, touch, badges = {} }: { collapsed?: boolean; onNavigate?: () => void; touch?: boolean; badges?: Record<string, string> }) {
   const isActive = useIsActive();
   return (
     <>
@@ -176,6 +216,7 @@ function NavGroups({ collapsed, onNavigate, touch }: { collapsed?: boolean; onNa
               <SidebarItem
                 key={i.label}
                 {...i}
+                badge={badges[i.label] || i.badge}
                 collapsed={collapsed}
                 touch={touch}
                 onNavigate={onNavigate}

@@ -18,6 +18,7 @@ import { WebsocketsModule } from "./infrastructure/websockets/websockets.module"
 
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { ReportsModule } from "./modules/reports/reports.module";
+import { CompaniesModule } from "./modules/companies/companies.module";
 
 /**
  * Module boundary list — see docs/architecture/BACKEND_ARCHITECTURE_V3.md
@@ -31,8 +32,8 @@ import { ReportsModule } from "./modules/reports/reports.module";
       load: [configuration],
     }),
     PrismaModule,
-    QueuesModule,
-    VerificationQueueModule,
+    QueuesModule.register(),
+    VerificationQueueModule.register(),
     IotModule,
     WebsocketsModule,
     HealthModule,
@@ -46,6 +47,7 @@ import { ReportsModule } from "./modules/reports/reports.module";
     TelemetryModule,
     NotificationsModule,
     ReportsModule,
+    CompaniesModule,
   ],
 })
 export class AppModule {}

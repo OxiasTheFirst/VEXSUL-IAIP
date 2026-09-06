@@ -23,15 +23,16 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
   - Phase 3.6: Backend Framework Decision (NestJS selected)
   - Phase 4: Backend Implementation (Auth, Assets, Maintenance, Telemetry, Reports, Simulation)
   - Phase 5: Frontend Integration (Mock Data Purge, Reports/Analytics UI, WebSocket Telemetry)
-- **Current phase**: Phase 5 Frontend Integration is finished (IMPLEMENTED, VERIFIED locally). Ready for Phase 6.
-- **In-progress work**: None (Clean breakpoint reached).
-- **Remaining phases**: Phase 6 (Cloud Infrastructure & Hardware Handover).
-- **External Services**: PostgreSQL, Redis, BullMQ, AWS IoT Core are IMPLEMENTED in code, but UNVERIFIED externally (require live credentials/network).
+- **Current phase**: Phase 5.6 Local Product Acceptance Test. Frontend integrates dynamically with user, company, dashboard, and notification endpoints, and the API successfully boots locally.
+- **In-progress work**: Preparing to complete Phase 5.6 Local Product Acceptance Testing.
+- **Remaining phases**: Phase 6 (Cloud Infrastructure & Deployment).
+- **External Services**: PostgreSQL is available locally. Redis is currently unavailable locally, but the NestJS backend has been updated to boot gracefully without it by bypassing BullMQ initialization dynamically. Local runtime verification is now unblocked.
 
 ## Recent Changes
 - `apps/web/src/lib/services/report-service.ts`: Connected Reports UI to real NestJS backend endpoints (`GET /reports`, `GET /reports/analytics/snapshots`).
 - `apps/web/src/lib/platform/realtime.ts`: Integrated WebSocket hookup for live telemetry and alerts from `telemetry.gateway.ts`.
-- **Hardening & Validation**: Completed rigorous Phase 5 UI validation, permanently deleting `mock-data.ts` and confirming clean `npm run typecheck` across `apps/web`.
+- **Hardening & Validation**: Completed rigorous Phase 5.5 UI validation, permanently deleting `mock-data.ts` and confirming clean `npm run typecheck` across `apps/web`.
+- **Routing & API Fixes**: Resolved HTTP 500 errors caused by missing PostgreSQL tables (via `prisma db push`) and fixed 404 Next.js route errors (via clearing `.next` cache).
 
 ## Database
 - **Database technology**: PostgreSQL.
@@ -68,27 +69,26 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
 - **Typecheck**: `PASS` (`npm run typecheck` across all workspaces passes cleanly)
 - **Build**: `PASS` (both `nest build` and `next build` succeed without error)
 - **Tests**: `NOT TESTED` (Unit test suites not yet populated)
-- **API health checks**: `UNVERIFIED — BLOCKED BY ENVIRONMENT` (Requires live DB/Redis)
+- **API health checks**: `PASS` (API boots locally, `GET /api/v1/health` succeeds, reporting Redis as unavailable dynamically).
 - **Database checks**: `PASS` (`prisma validate` succeeds; schema is valid)
 - **Integration checks**: `PASS` (WebSocket contracts match frontend endpoints)
 
 ## Known Issues
-- **`CLOUD.md` missing**: Has not been drafted yet. **Does not block.**
 - **Lint warnings**: Pre-existing lint warnings in the frontend remain unresolved. **Does not block.**
 
 ## Next Steps
-1. **Next Implementation Step: Phase 6**: Proceed with Cloud Infrastructure, Hardware Handover, AWS IoT Configuration, or whatever is next in the product roadmap.
-2. **`CLOUD.md`** - a deliberate, separate pass on AWS service selection.
+1. **Next Implementation Step: Phase 5.6**: Complete Local Product Acceptance Test by manually verifying frontend and API endpoints.
+2. **Phase 6B**: Provision AWS resources, configure IoT certificates, or deploy the application.
 
 ---
 
 ## NEXT AGENT / DEVELOPER INSTRUCTION
 
-**1. Current phase:** The repository has completed Phase 5 (Frontend Integration) and is ready for Phase 6.
-**2. Last completed task:** Phase 5 rigorous validation, mock data purge, fixing remaining frontend errors, and wiring Reports/WebSocket services.
-**3. What is already verified:** The NestJS backend compiles, Next.js frontend builds cleanly, and TypeScript checks pass completely (0 errors). Simulation service compiles successfully.
+**1. Current phase:** The repository has completed Phase 6A (Cloud Architecture & Readiness Audit) and is ready for Phase 6B (Provisioning).
+**2. Last completed task:** Made Redis/BullMQ gracefully optional during local development to unblock Phase 5.6 local tests.
+**3. What is already verified:** The NestJS backend compiles and boots locally even without Redis, Next.js frontend builds cleanly, and TypeScript checks pass completely (0 errors). Simulation service compiles successfully. `CLOUD.md` has been drafted.
 **4. What must NOT be changed:** Do NOT rewrite the Authentication architecture. Do NOT rebuild the `authStore`. Do NOT introduce a new backend framework (NestJS is authoritative). Do NOT break tenant isolation in WebSockets or API queries.
-**5. The next recommended task:** Phase 6 Cloud Infrastructure & Deployment. 
+**5. The next recommended task:** Phase 5.6 - Local Product Acceptance Test.
 **6. Files/modules likely involved:** AWS IoT configs, `.env` files, CI/CD pipelines, Dockerfiles.
 **7. Tests that must be run:** `npm run typecheck`, `npm run build`.
 **8. Documentation that must be updated afterward:** `docs/DEVELOPMENT_STATE.md`, `CHANGELOG.md`, and this `HANDOVER.md` file.

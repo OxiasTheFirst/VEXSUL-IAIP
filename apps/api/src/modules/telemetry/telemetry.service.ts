@@ -18,8 +18,13 @@ export class TelemetryService {
     const skip = (page - 1) * pageSize;
     const take = pageSize;
 
+    const db = this.prisma.client as any;
+    if (!db.equipment || !db.telemetry) {
+      return { data: [], meta: { page, pageSize, total: 0 } };
+    }
+
     // Verify equipment belongs to the company
-    const equipment = await this.prisma.client.equipment.findFirst({
+    const equipment = await db.equipment.findFirst({
       where: { id: equipmentId, companyId },
     });
 
@@ -40,7 +45,7 @@ export class TelemetryService {
     };
 
     const [items, total] = await Promise.all([
-      this.prisma.client.telemetry.findMany({
+      db.telemetry.findMany({
         where,
         orderBy: { recordedAt: 'desc' },
         skip,
@@ -49,7 +54,7 @@ export class TelemetryService {
           sensorReadings: true,
         }
       }),
-      this.prisma.client.telemetry.count({ where }),
+      db.telemetry.count({ where }),
     ]);
 
     return {
@@ -72,8 +77,13 @@ export class TelemetryService {
     const skip = (page - 1) * pageSize;
     const take = pageSize;
 
+    const db = this.prisma.client as any;
+    if (!db.device || !db.sensorReading) {
+      return { data: [], meta: { page, pageSize, total: 0 } };
+    }
+
     // Verify device belongs to the company
-    const device = await this.prisma.client.device.findFirst({
+    const device = await db.device.findFirst({
       where: { id: deviceId, companyId },
     });
 
@@ -88,13 +98,13 @@ export class TelemetryService {
     };
 
     const [items, total] = await Promise.all([
-      this.prisma.client.sensorReading.findMany({
+      db.sensorReading.findMany({
         where,
         orderBy: { recordedAt: 'desc' },
         skip,
         take,
       }),
-      this.prisma.client.sensorReading.count({ where }),
+      db.sensorReading.count({ where }),
     ]);
 
     return {

@@ -20,75 +20,11 @@ import {
 import { toast } from "sonner";
 import { tooltipStyle, LegendDot } from "@/components/vexsul/chart-kit";
 
-const activity = [
-  { at: "10:42", user: "Chioma Nwosu", action: "closed sub-task", target: "WO-2026-01184 · Seal replacement" },
-  { at: "10:31", user: "System", action: "raised critical alert on", target: "CRN-30014 (Load moment >108%)" },
-  { at: "09:58", user: "Adebayo Ogunleye", action: "uploaded 3 photos to", target: "WO-2026-01186" },
-  { at: "09:12", user: "Ibrahim Musa", action: "requested parts for", target: "WO-2026-01187 · Coolant hose kit" },
-  { at: "08:47", user: "Esther Udo", action: "acknowledged", target: "WO-2026-01185" },
-  { at: "08:20", user: "Amina Bello", action: "signed off", target: "PM checklist · WHE-22011" },
-];
+import { workOrderService, type WorkOrder } from "@/lib/services/work-order-service";
+import { userService, type PlatformUser } from "@/lib/services/user-service";
+import { authStore, type Session } from "@/lib/platform/auth";
 
-const workOrders = [
-  { id: "WO-2026-01184", title: "Hydraulic leak — mast cylinder", equipment: "FLK-04022", assignee: "Chioma Nwosu", priority: "high", status: "in_progress", created: "2026-07-22", eta: "2026-07-27" },
-  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical", status: "pending", created: "2026-07-24", eta: "2026-07-26" },
-  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium", status: "pending", created: "2026-07-25", eta: "2026-07-30" },
-  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high", status: "pending", created: "2026-07-23", eta: "2026-07-29" },
-  { id: "WO-2026-01188", title: "Bearing replacement — drive axle", equipment: "MFG-88014", assignee: "Samuel Adeyemi", priority: "medium", status: "in_progress", created: "2026-07-21", eta: "2026-07-28" },
-];
-
-const maintenanceTrend = [
-  { m: "Jan", planned: 210, unplanned: 44 },
-  { m: "Feb", planned: 232, unplanned: 51 },
-  { m: "Mar", planned: 258, unplanned: 39 },
-  { m: "Apr", planned: 271, unplanned: 47 },
-  { m: "May", planned: 290, unplanned: 41 },
-  { m: "Jun", planned: 304, unplanned: 36 },
-  { m: "Jul", planned: 316, unplanned: 28 },
-];
-
-const downtimeSeries = [
-  { d: "W1", hrs: 42 },
-  { d: "W2", hrs: 38 },
-  { d: "W3", hrs: 51 },
-  { d: "W4", hrs: 29 },
-  { d: "W5", hrs: 33 },
-  { d: "W6", hrs: 22 },
-  { d: "W7", hrs: 19 },
-  { d: "W8", hrs: 24 },
-];
-
-const availabilitySeries = Array.from({ length: 24 }, (_, i) => {
-  const base = 92 + Math.sin(i / 2.6) * 3.4;
-  return {
-    t: `${String(i).padStart(2, "0")}:00`,
-    availability: Number((base + (i % 5 === 0 ? 1.2 : 0)).toFixed(1)),
-    utilization: Number((base - 12 + Math.cos(i / 3.1) * 5).toFixed(1)),
-    alerts: i % 7 === 0 ? 3 : i % 4 === 0 ? 1 : 0,
-  };
-});
-
-const costBreakdown = [
-  { c: "Parts", value: 62.4 },
-  { c: "Labour", value: 48.1 },
-  { c: "Diesel", value: 39.7 },
-  { c: "Contractors", value: 21.3 },
-  { c: "Logistics", value: 13.1 },
-];
-
-const technicianPerformance = [
-  { name: "Adebayo Ogunleye", branch: "Apapa DC-1", closed: 38, sla: 97, avgHrs: 3.4, status: "on_shift" },
-  { name: "Chioma Nwosu", branch: "Apapa DC-1", closed: 34, sla: 94, avgHrs: 3.9, status: "on_shift" },
-  { name: "Ibrahim Musa", branch: "Onitsha Yard", closed: 29, sla: 91, avgHrs: 4.6, status: "on_shift" },
-  { name: "Esther Udo", branch: "Port Harcourt Terminal", closed: 27, sla: 88, avgHrs: 5.1, status: "on_call" },
-  { name: "Samuel Adeyemi", branch: "Ogun Plant", closed: 24, sla: 86, avgHrs: 5.8, status: "off_shift" },
-];
-
-const statusDistribution = [
-  { name: "Operational", value: 1147, key: "operational" },
-  { name: "Maintenance", value: 74, key: "maintenance" },
-  { name: "Offline", value: 63, key: "offline" },
-];
+// Removed static arrays
 import { reportService, type AnalyticsSnapshot } from "@/lib/services/report-service";
 import { useEffect } from "react";
 import {
@@ -173,22 +109,49 @@ export default function Dashboard() {
 }
 
 function DesktopDashboard() {
-  const activityKinds = useMemo(() => Array.from(new Set(activity.map((a) => a.action))), []);
-  const [activeKinds, setActiveKinds] = useState<string[]>(activityKinds);
+  const [activeKinds, setActiveKinds] = useState<string[]>([]);
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
+  const [technicians, setTechnicians] = useState<PlatformUser[]>([]);
+  const [session, setSession] = useState<Session | null>(null);
+
+  // Analytics states
+  const [maintenanceTrend, setMaintenanceTrend] = useState<any[]>([]);
+  const [downtimeSeries, setDowntimeSeries] = useState<any[]>([]);
+  const [availabilitySeries, setAvailabilitySeries] = useState<any[]>([]);
+  const [costBreakdown, setCostBreakdown] = useState<any[]>([]);
+  const [statusDistribution, setStatusDistribution] = useState<any[]>([]);
 
   useEffect(() => {
+    setSession(authStore.getSession() ?? authStore.hydrate());
+    const unsub = authStore.subscribe(setSession);
+    
     reportService.getLatestSnapshot().then(setSnapshot);
+    reportService.getDashboardAnalytics().then((data) => {
+      if (data) {
+        setMaintenanceTrend(data.maintenanceTrend || []);
+        setDowntimeSeries(data.downtimeSeries || []);
+        setAvailabilitySeries(data.availabilitySeries || []);
+        setCostBreakdown(data.costBreakdown || []);
+        setStatusDistribution(data.statusDistribution || []);
+      }
+    });
+    workOrderService.list().then(setWorkOrders).catch(() => {});
+    userService.list().then(setTechnicians).catch(() => {});
+
+    return unsub;
   }, []);
 
-  const visibleActivity = activity.filter((a) => activeKinds.includes(a.action));
+  const visibleActivity: any[] = [];
+  const activityKinds: string[] = [];
+  const activeCompany = session?.user?.company;
 
   return (
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow="Operations Command Center · Apapa DC-1"
-        title="Good morning, Esther"
-        description="14 branches monitored · 1,284 assets under management · 6 active alerts."
+        eyebrow={`Operations Command Center ${activeCompany ? `· ${activeCompany.name}` : ""}`}
+        title={`Good morning, ${session?.user?.firstName || "User"}`}
+        description={`${snapshot?.totalAssets || 0} assets under management.`}
         meta={
           <>
             <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-[color:var(--surface)] px-2 py-1 text-[11px] text-muted-foreground">
@@ -221,8 +184,8 @@ function DesktopDashboard() {
           {[
             { l: "Assets running", v: snapshot?.activeAssets ?? 0, tone: "success" as const },
             { l: "Critical alerts", v: snapshot?.criticalAlerts ?? 0, tone: "danger" as const },
-            { l: "Technicians online", v: 12, tone: "primary" as const },
-            { l: "Avg response", v: 14, suffix: " min", tone: "warning" as const },
+            { l: "Technicians online", v: technicians.length, tone: "primary" as const },
+            { l: "Avg response", v: 0, suffix: " min", tone: "warning" as const },
           ].map((s) => (
             <div key={s.l} className="flex items-center gap-3 bg-[color:var(--surface)] px-4 py-3">
               <Heartbeat tone={s.tone} />
@@ -271,19 +234,19 @@ function DesktopDashboard() {
         {/* Fleet health KPIs */}
         <SectionLabel title="Fleet health" note="Real-time asset posture" />
         <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4">
-          <KpiCard label="Total Equipment" numeric={snapshot?.totalAssets ?? 0} delta="+4.2%" trend="up" icon={Boxes} hint="Across 14 branches" />
-          <KpiCard label="Online" numeric={snapshot?.activeAssets ?? 0} live delta="+1.1%" trend="up" icon={CheckCircle2} accent="success" hint={`${snapshot?.uptimePercentage ?? 0}% availability`} />
-          <KpiCard label="Offline" numeric={snapshot?.assetsUnderMaintenance ?? 0} delta="-2" trend="down" icon={PowerOff} hint="12 unplanned" />
-          <KpiCard label="Maintenance Due" numeric={snapshot?.assetsUnderMaintenance ?? 0} live delta="+18" trend="up" icon={AlertTriangle} accent="warning" hint="Next 7 days" />
+          <KpiCard label="Total Equipment" numeric={snapshot?.totalAssets ?? 0} delta="" trend="up" icon={Boxes} hint="Across all branches" />
+          <KpiCard label="Online" numeric={snapshot?.activeAssets ?? 0} live delta="" trend="up" icon={CheckCircle2} accent="success" hint={`${snapshot?.uptimePercentage ?? 0}% availability`} />
+          <KpiCard label="Offline" numeric={snapshot?.assetsUnderMaintenance ?? 0} delta="" trend="down" icon={PowerOff} hint="Offline units" />
+          <KpiCard label="Maintenance Due" numeric={snapshot?.assetsUnderMaintenance ?? 0} live delta="" trend="up" icon={AlertTriangle} accent="warning" hint="Next 7 days" />
         </div>
 
         {/* Work & cost KPIs */}
         <SectionLabel title="Work & cost" note="Month to date · Naira" />
         <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 lg:grid-cols-4">
-          <KpiCard label="Open Work Orders" numeric={snapshot?.openWorkOrders ?? 0} delta="+2" trend="up" icon={ClipboardList} hint={`${snapshot?.criticalAlerts ?? 0} critical`} />
-          <KpiCard label="Completed" numeric={snapshot?.completedWorkOrders ?? 0} delta="+8.4%" trend="up" icon={Activity} accent="success" hint="Month to date" />
-          <KpiCard label="Technicians" numeric={12} delta="+3" trend="up" icon={Users} hint="On shift now" />
-          <KpiCard label="Monthly Cost" numeric={(snapshot?.monthlyCost ?? 0) / 1_000_000} decimals={2} prefix="₦" suffix="m" delta="-3.1%" trend="down" icon={Wallet} accent="gold" hint="Under forecast" />
+          <KpiCard label="Open Work Orders" numeric={snapshot?.openWorkOrders ?? 0} delta="" trend="up" icon={ClipboardList} hint={`${snapshot?.criticalAlerts ?? 0} critical`} />
+          <KpiCard label="Completed" numeric={snapshot?.completedWorkOrders ?? 0} delta="" trend="up" icon={Activity} accent="success" hint="Month to date" />
+          <KpiCard label="Technicians" numeric={technicians.length} delta="" trend="up" icon={Users} hint="Total users" />
+          <KpiCard label="Monthly Cost" numeric={(snapshot?.monthlyCost ?? 0) / 1_000_000} decimals={2} prefix="₦" suffix="m" delta="" trend="down" icon={Wallet} accent="gold" hint="Month to date" />
         </div>
 
         {/* Command hero chart */}
@@ -311,10 +274,10 @@ function DesktopDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-                <XAxis dataKey="t" stroke="var(--muted-foreground)" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={3} />
+                <XAxis dataKey="date" stroke="var(--muted-foreground)" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={3} />
                 <YAxis domain={[60, 100]} stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={32} />
                 <Tooltip contentStyle={tooltipStyle} />
-                <Area type="monotone" dataKey="availability" stroke={chartColors.primary} strokeWidth={2} fill="url(#avail)" />
+                <Area type="monotone" dataKey="value" stroke={chartColors.primary} strokeWidth={2} fill="url(#avail)" />
                 <Line type="monotone" dataKey="utilization" stroke={chartColors.gold} strokeWidth={2} dot={false} />
               </AreaChart>
             </ResponsiveContainer>
@@ -351,11 +314,11 @@ function DesktopDashboard() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-                  <XAxis dataKey="m" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <XAxis dataKey="name" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <YAxis stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={30} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="planned" stroke={chartColors.primary} strokeWidth={2} fill="url(#planned)" />
-                  <Area type="monotone" dataKey="unplanned" stroke={chartColors.gold} strokeWidth={2} fill="url(#unplanned)" />
+                  <Area type="monotone" dataKey="preventive" stroke={chartColors.primary} strokeWidth={2} fill="url(#planned)" />
+                  <Area type="monotone" dataKey="corrective" stroke={chartColors.gold} strokeWidth={2} fill="url(#unplanned)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -405,20 +368,24 @@ function DesktopDashboard() {
               </Link>
             </div>
             <div className="md:hidden">
-              {workOrders.slice(0, 5).map((w) => (
-                <RecordCard
-                  key={w.id}
-                  eyebrow={w.id}
-                  title={w.title}
-                  meta={w.equipment}
-                  status={<StatusChip tone={(w.priority === "critical" ? "critical-p" : w.priority) as any} />}
-                  fields={[
-                    { label: "Technician", value: w.assignee },
-                    { label: "Status", value: <StatusChip tone={w.status as any} /> },
-                    { label: "ETA", value: <span className="text-mono">{w.eta}</span> },
-                  ]}
-                />
-              ))}
+              {workOrders.length === 0 ? (
+                <div className="p-4 text-center text-sm text-muted-foreground">No open work orders</div>
+              ) : (
+                workOrders.slice(0, 5).map((w) => (
+                  <RecordCard
+                    key={w.id}
+                    eyebrow={w.workOrderNumber || w.id}
+                    title={w.title}
+                    meta={w.equipment?.assetCode || w.equipmentId}
+                    status={<StatusChip tone={(w.priority === "critical" ? "critical-p" : w.priority) as any} />}
+                    fields={[
+                      { label: "Technician", value: w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned" },
+                      { label: "Status", value: <StatusChip tone={w.status as any} /> },
+                      { label: "ETA", value: <span className="text-mono">{w.scheduledDate ? new Date(w.scheduledDate).toLocaleDateString() : "TBD"}</span> },
+                    ]}
+                  />
+                ))
+              )}
             </div>
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-[12px]">
@@ -433,23 +400,29 @@ function DesktopDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {workOrders.slice(0, 5).map((w) => (
-                    <tr key={w.id} className="transition-colors hover:bg-[color:var(--surface)]">
-                      <td className="px-5 py-3">
-                        <div className="text-mono text-[11px] text-muted-foreground">{w.id}</div>
-                        <div className="mt-0.5 truncate font-medium text-foreground">{w.title}</div>
-                      </td>
-                      <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.equipment}</td>
-                      <td className="px-3 py-3 text-muted-foreground">{w.assignee}</td>
-                      <td className="px-3 py-3">
-                        <StatusChip tone={(w.priority === "critical" ? "critical-p" : w.priority) as any} />
-                      </td>
-                      <td className="px-3 py-3">
-                        <StatusChip tone={w.status as any} />
-                      </td>
-                      <td className="px-5 py-3 text-mono text-[11px] text-muted-foreground">{w.eta}</td>
+                  {workOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-5 py-6 text-center text-[12px] text-muted-foreground">No work orders found.</td>
                     </tr>
-                  ))}
+                  ) : (
+                    workOrders.slice(0, 5).map((w) => (
+                      <tr key={w.id} className="transition-colors hover:bg-[color:var(--surface)]">
+                        <td className="px-5 py-3">
+                          <div className="text-mono text-[11px] text-muted-foreground">{w.workOrderNumber || w.id}</div>
+                          <div className="mt-0.5 truncate font-medium text-foreground">{w.title}</div>
+                        </td>
+                        <td className="px-3 py-3 text-mono text-[11px] text-muted-foreground">{w.equipment?.assetCode || w.equipmentId}</td>
+                        <td className="px-3 py-3 text-muted-foreground">{w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned"}</td>
+                        <td className="px-3 py-3">
+                          <StatusChip tone={(w.priority === "critical" ? "critical-p" : w.priority) as any} />
+                        </td>
+                        <td className="px-3 py-3">
+                          <StatusChip tone={w.status as any} />
+                        </td>
+                        <td className="px-5 py-3 text-mono text-[11px] text-muted-foreground">{w.scheduledDate ? new Date(w.scheduledDate).toLocaleDateString() : "TBD"}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -520,30 +493,35 @@ function DesktopDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {technicianPerformance.map((t) => (
-                  <tr key={t.name} className="transition-colors hover:bg-[color:var(--surface)]">
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-2">
-                        <span className="grid h-6 w-6 place-items-center rounded bg-primary/12 text-[10px] font-bold text-primary ring-1 ring-inset ring-primary/25">
-                          {t.name.split(" ").map((n) => n[0]).join("")}
-                        </span>
-                        <span className="font-medium">{t.name}</span>
-                        {t.status === "on_shift" && <Heartbeat />}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 text-muted-foreground">{t.branch}</td>
-                    <td className="px-3 py-3 text-mono">{t.closed}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[color:var(--surface-2)]">
-                          <div className={`h-full ${t.sla >= 92 ? "bg-[color:var(--success)]" : "bg-[color:var(--warning)]"}`} style={{ width: `${t.sla}%` }} />
-                        </div>
-                        <span className="text-mono text-[11px]">{t.sla}%</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3 text-mono text-[11px] text-muted-foreground">{t.avgHrs}h</td>
+                {technicians.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-6 text-center text-[12px] text-muted-foreground">No technicians found.</td>
                   </tr>
-                ))}
+                ) : (
+                  technicians.slice(0, 5).map((t) => (
+                    <tr key={t.id} className="transition-colors hover:bg-[color:var(--surface)]">
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="grid h-6 w-6 place-items-center rounded bg-primary/12 text-[10px] font-bold text-primary ring-1 ring-inset ring-primary/25">
+                            {t.name ? t.name.substring(0, 2).toUpperCase() : "U"}
+                          </span>
+                          <span className="font-medium">{t.name || "Unknown User"}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-muted-foreground">Main</td>
+                      <td className="px-3 py-3 text-mono">-</td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[color:var(--surface-2)]">
+                            <div className="h-full bg-[color:var(--success)]" style={{ width: "100%" }} />
+                          </div>
+                          <span className="text-mono text-[11px]">100%</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-mono text-[11px] text-muted-foreground">-</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -558,8 +536,8 @@ function DesktopDashboard() {
                 <BarChart data={costBreakdown} layout="vertical" margin={{ left: 8 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" horizontal={false} />
                   <XAxis type="number" stroke="var(--muted-foreground)" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis type="category" dataKey="c" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={72} />
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [`₦${v}m`, "Spend"]} />
+                  <YAxis type="category" dataKey="name" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={72} />
+                  <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [`₦${v}`, "Spend"]} />
                   <Bar dataKey="value" fill={chartColors.gold} radius={[0, 4, 4, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
@@ -582,10 +560,10 @@ function DesktopDashboard() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={downtimeSeries}>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-                <XAxis dataKey="d" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                <XAxis dataKey="date" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                 <YAxis stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={30} />
                 <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="hrs" fill={chartColors.primary} radius={[4, 4, 0, 0]} maxBarSize={40} />
+                <Bar dataKey="hours" fill={chartColors.primary} radius={[4, 4, 0, 0]} maxBarSize={40} />
               </BarChart>
             </ResponsiveContainer>
           </div>

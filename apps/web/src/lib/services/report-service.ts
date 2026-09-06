@@ -201,6 +201,15 @@ export const reportService = {
     }
   },
 
+  async getDashboardAnalytics(): Promise<any> {
+    try {
+      return await api.get(endpoints.analytics.dashboard);
+    } catch (err) {
+      console.error("[reportService] Failed to fetch dashboard analytics", err);
+      return null;
+    }
+  },
+
   rangeLabel,
   endpointsContract: endpoints.reports,
 };

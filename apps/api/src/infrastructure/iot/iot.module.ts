@@ -4,7 +4,7 @@ import { IotController } from "./iot.controller";
 import { TelemetryQueueModule } from "../queues/telemetry/telemetry-queue.module";
 
 @Module({
-  imports: [TelemetryQueueModule],
+  imports: [TelemetryQueueModule.register()],
   controllers: [IotController],
   providers: [IotService],
   exports: [IotService],

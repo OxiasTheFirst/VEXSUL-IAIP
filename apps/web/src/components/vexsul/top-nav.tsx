@@ -5,13 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-const company = {
-  name: "PrimeLift Nigeria Ltd.",
-  code: "VX-8842-NG",
-  plan: "Enterprise",
-  branches: 14,
-  users: 328,
-};
+
 import { VexsulLogo } from "./logo";
 import { cn } from "@/lib/utils";
 import { authStore, type Session } from "@/lib/platform/auth";
@@ -54,17 +48,17 @@ export function TopNav({ onOpenMenu }: { onOpenMenu?: () => void }) {
   };
 
   const user = session?.user;
-  const displayName = user ? `${user.firstName} ${user.lastName}` : "Esther Udo";
-  const displayEmail = user ? user.email : "e.udo@primelift.ng";
+  const displayName = user ? `${user.firstName} ${user.lastName}` : "User";
+  const displayEmail = user ? user.email : "";
   const displayRole = user
-    ? user.jobTitle || (user.role?.name && roleLabels[user.role.name as keyof typeof roleLabels]) || user.role?.name || "Site Supervisor"
-    : "Site Supervisor";
+    ? user.jobTitle || (user.role?.name && roleLabels[user.role.name as keyof typeof roleLabels]) || user.role?.name || "Staff"
+    : "Staff";
   const userInitials = user
     ? `${user.firstName?.[0] || ""}${user.lastName?.[0] || ""}`.toUpperCase() || "U"
-    : "EU";
+    : "U";
   const activeCompany = user?.company
     ? { name: user.company.name, code: user.company.code, plan: "Enterprise" }
-    : company;
+    : { name: "", code: "", plan: "" };
 
 
   useEffect(() => {

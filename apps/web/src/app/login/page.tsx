@@ -48,10 +48,10 @@ export default function LoginPage() {
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "i.solberg@primelift.ng",
-      password: "vexsul-demo-pass",
-      companyCode: "VX-8842-NG",
-      trustDevice: true,
+      email: "",
+      password: "",
+      companyCode: "",
+      trustDevice: false,
     },
   });
 
@@ -135,7 +135,7 @@ export default function LoginPage() {
         <Field label="Company code" error={errors.companyCode?.message} hint={<span className="text-[10px] text-muted-foreground">Optional</span>}>
           <div className="relative">
             <KeyRound className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input className={cn(inputCls, "pl-8 uppercase tracking-[0.14em]")} placeholder="VX-8842-NG" {...register("companyCode")} />
+            <input className={cn(inputCls, "pl-8 uppercase tracking-[0.14em]")} placeholder="Company Code" {...register("companyCode")} />
           </div>
         </Field>
 

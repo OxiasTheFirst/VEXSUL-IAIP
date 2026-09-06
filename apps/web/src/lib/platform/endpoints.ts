@@ -70,7 +70,7 @@ export const endpoints = {
     detail: (id: string) => `/inspections/${id}`,
   },
   analytics: {
-    dashboard: "/analytics/dashboard",
+    dashboard: "/reports/analytics/dashboard",
     availability: "/analytics/availability",
     cost: "/analytics/cost",
     predictive: "/analytics/predictive",

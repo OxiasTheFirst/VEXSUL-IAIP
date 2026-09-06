@@ -73,6 +73,26 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const message = Array.isArray(detail?.message)
       ? detail.message.join(", ")
       : detail?.message || `${method} ${path} failed`;
+      
+    if (response.status >= 500) {
+      console.error("[API_ERROR]", {
+        method,
+        path,
+        url: buildUrl(path, query),
+        status: response.status,
+        headers,
+        detail,
+        message,
+      });
+      // Try to log it locally if on server
+      if (typeof window === 'undefined') {
+        try {
+          const fs = require('fs');
+          fs.appendFileSync('vexsul-500-error.log', JSON.stringify({ method, path, status: response.status, message }) + '\n');
+        } catch (e) {}
+      }
+    }
+
     throw new ApiError(response.status, message, detail);
   }
 

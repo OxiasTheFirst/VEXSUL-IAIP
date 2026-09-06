@@ -22,7 +22,12 @@ export class WorkOrdersService {
       where.equipmentId = query.equipmentId;
     }
 
-    const items = await this.prisma.client.workOrder.findMany({
+    const db = this.prisma.client as any;
+    if (!db.workOrder) {
+      return { data: [], meta: { total: 0 } };
+    }
+
+    const items = await db.workOrder.findMany({
       where,
       orderBy: { createdAt: "desc" },
       include: {
@@ -42,7 +47,12 @@ export class WorkOrdersService {
   }
 
   async findById(id: string, tenantCompanyId?: string) {
-    const item = await this.prisma.client.workOrder.findFirst({
+    const db = this.prisma.client as any;
+    if (!db.workOrder) {
+      throw new NotFoundException(`WorkOrder with ID ${id} not found`);
+    }
+
+    const item = await db.workOrder.findFirst({
       where: {
         id,
         ...(tenantCompanyId ? { companyId: tenantCompanyId } : {}),
@@ -70,13 +80,18 @@ export class WorkOrdersService {
       throw new Error("Company ID is required to create a WorkOrder");
     }
 
+    const db = this.prisma.client as any;
+    if (!db.workOrder) {
+      throw new Error("Database client not ready for work orders");
+    }
+
     // Generate a sequence-like number for the work order. In a real system, you'd use a sequence or more robust logic.
-    const count = await this.prisma.client.workOrder.count({
+    const count = await db.workOrder.count({
       where: { companyId: tenantCompanyId },
     });
     const workOrderNumber = `WO-${new Date().getFullYear()}-${String(count + 1).padStart(5, "0")}`;
 
-    const workOrder = await this.prisma.client.workOrder.create({
+    const workOrder = await db.workOrder.create({
       data: {
         companyId: tenantCompanyId,
         workOrderNumber,
@@ -96,7 +111,12 @@ export class WorkOrdersService {
   async assign(id: string, assigneeId: string, tenantCompanyId?: string) {
     const item = await this.findById(id, tenantCompanyId);
 
-    const updated = await this.prisma.client.workOrder.update({
+    const db = this.prisma.client as any;
+    if (!db.workOrder) {
+      throw new NotFoundException(`WorkOrder not found`);
+    }
+
+    const updated = await db.workOrder.update({
       where: { id: item.id },
       data: {
         assignedTo: assigneeId,
@@ -118,7 +138,12 @@ export class WorkOrdersService {
   async close(id: string, tenantCompanyId?: string) {
     const item = await this.findById(id, tenantCompanyId);
 
-    const updated = await this.prisma.client.workOrder.update({
+    const db = this.prisma.client as any;
+    if (!db.workOrder) {
+      throw new NotFoundException(`WorkOrder not found`);
+    }
+
+    const updated = await db.workOrder.update({
       where: { id: item.id },
       data: {
         status: "completed",

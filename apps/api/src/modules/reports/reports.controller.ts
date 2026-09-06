@@ -34,4 +34,10 @@ export class ReportsController {
   getSnapshots(@CurrentUser() user: any) {
     return this.reportsService.getAnalyticsSnapshots(user.companyId);
   }
+
+  @Get('analytics/dashboard')
+  @RequirePermissions('report.read')
+  getDashboardAnalytics(@CurrentUser() user: any) {
+    return this.reportsService.getDashboardAnalytics(user.companyId);
+  }
 }

@@ -131,15 +131,15 @@ export default function RegisterPage() {
 
         <div className="grid grid-cols-2 gap-2">
           <Field label="First name" error={errors.firstName?.message}>
-            <input className={inputCls} placeholder="Adebayo" {...register("firstName")} />
+            <input className={inputCls} placeholder="First name" {...register("firstName")} />
           </Field>
           <Field label="Last name" error={errors.lastName?.message}>
-            <input className={inputCls} placeholder="Ogunleye" {...register("lastName")} />
+            <input className={inputCls} placeholder="Last name" {...register("lastName")} />
           </Field>
         </div>
 
         <Field label="Work email" error={errors.email?.message}>
-          <input type="email" className={inputCls} placeholder="admin@organisation.ng" {...register("email")} />
+          <input type="email" className={inputCls} placeholder="Email" {...register("email")} />
         </Field>
 
         <Field label="Password" error={errors.password?.message}>
@@ -149,23 +149,23 @@ export default function RegisterPage() {
         <Field label="Organisation name" error={errors.companyName?.message}>
           <div className="relative">
             <Building2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input className={cn(inputCls, "pl-8")} placeholder="e.g. Apex Industrial Ltd." {...register("companyName")} />
+            <input className={cn(inputCls, "pl-8")} placeholder="Company Name" {...register("companyName")} />
           </div>
         </Field>
 
         <Field label="Company code" error={errors.companyCode?.message} hint={<span className="text-[10px] text-muted-foreground">VX-0000-XX</span>}>
           <div className="relative">
             <KeyRound className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input className={cn(inputCls, "pl-8 uppercase tracking-[0.14em]")} placeholder="VX-1001-NG" {...register("companyCode")} />
+            <input className={cn(inputCls, "pl-8 uppercase tracking-[0.14em]")} placeholder="Company Code" {...register("companyCode")} />
           </div>
         </Field>
 
         <div className="grid grid-cols-2 gap-2">
           <Field label="Job title" error={errors.jobTitle?.message} hint={<span className="text-[10px] text-muted-foreground">Optional</span>}>
-            <input className={inputCls} placeholder="Plant Manager" {...register("jobTitle")} />
+            <input className={inputCls} placeholder="Job Title" {...register("jobTitle")} />
           </Field>
           <Field label="Phone" error={errors.phone?.message} hint={<span className="text-[10px] text-muted-foreground">Optional</span>}>
-            <input className={inputCls} placeholder="+234..." {...register("phone")} />
+            <input className={inputCls} placeholder="Phone" {...register("phone")} />
           </Field>
         </div>
 

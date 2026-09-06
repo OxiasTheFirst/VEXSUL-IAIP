@@ -11,9 +11,11 @@ import { Controller, Get } from "@nestjs/common";
 export class HealthController {
   @Get()
   check() {
+    const isRedisUp = process.env.REDIS_AVAILABLE === "true";
     return {
-      status: "ok",
+      status: isRedisUp ? "ok" : "degraded",
       service: "@vexsul/api",
+      redis: isRedisUp ? "up" : "unavailable",
       timestamp: new Date().toISOString(),
     };
   }

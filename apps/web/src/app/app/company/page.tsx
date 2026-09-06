@@ -7,20 +7,9 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Building2, MapPin, Plus } from "lucide-react";
 import { PageHeader } from "@/components/vexsul/page-header";
-const company = {
-  name: "PrimeLift Nigeria Ltd.",
-  code: "VX-8842-NG",
-  plan: "Enterprise",
-  branches: 14,
-  users: 328,
-};
-const initialBranches = [
-  { id: "B1", name: "Apapa DC-1", city: "Apapa", country: "Nigeria", assets: 214, users: 46, status: "active" },
-  { id: "B2", name: "Ikeja DC-2", city: "Ikeja", country: "Nigeria", assets: 188, users: 39, status: "active" },
-  { id: "B3", name: "Onitsha Yard", city: "Onitsha", country: "Nigeria", assets: 156, users: 31, status: "active" },
-  { id: "B4", name: "Port Harcourt Terminal", city: "Port Harcourt", country: "Nigeria", assets: 244, users: 58, status: "active" },
-  { id: "B5", name: "Ogun Plant", city: "Ogun", country: "Nigeria", assets: 312, users: 84, status: "active" },
-];
+import { authStore, type Session } from "@/lib/platform/auth";
+import { companyService, type CompanyProfile } from "@/lib/platform/company-service";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,7 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
-type Branch = (typeof initialBranches)[number];
+type Branch = { id: string; name: string; city: string; country: string; assets: number; users: number; status: string; };
 
 const branchSchema = z.object({
   name: z.string().min(2, "Branch name is required"),
@@ -45,9 +34,21 @@ const branchSchema = z.object({
 type BranchValues = z.infer<typeof branchSchema>;
 
 export default function Company() {
-  const [branches, setBranches] = useState<Branch[]>(initialBranches);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<CompanyProfile | null>(null);
+  const [branches, setBranches] = useState<Branch[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [manageTarget, setManageTarget] = useState<Branch | null>(null);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+
+  useEffect(() => {
+    setSession(authStore.getSession() ?? authStore.hydrate());
+    companyService.get().then(setProfile).catch(console.error);
+    const unsub = authStore.subscribe(setSession);
+    return unsub;
+  }, []);
+
+  const activeCompany = profile || session?.user?.company;
 
   const {
     register,
@@ -65,12 +66,34 @@ export default function Company() {
     setAddOpen(false);
   });
 
+  const {
+    register: regEdit,
+    handleSubmit: handleEditSubmit,
+    reset: resetEdit,
+    formState: { isSubmitting: isEditSubmitting },
+  } = useForm<Partial<CompanyProfile>>({ defaultValues: profile || {} });
+
+  useEffect(() => {
+    if (profile) resetEdit(profile);
+  }, [profile, resetEdit]);
+
+  const onEditProfile = handleEditSubmit(async (values) => {
+    try {
+      const updated = await companyService.update(values);
+      setProfile(updated);
+      setEditProfileOpen(false);
+      toast.success("Company profile updated");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update profile");
+    }
+  });
+
   return (
     <div>
       <PageHeader
         eyebrow="Organisation"
-        title={company.name}
-        description={`Enterprise plan · ${branches.length} branches · ${company.users} users · Code ${company.code}`}
+        title={activeCompany?.name || "Company"}
+        description={`Enterprise plan · ${branches.length} branches · 1 users · Code ${activeCompany?.id || "N/A"}`}
         actions={
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogTrigger asChild>
@@ -81,7 +104,7 @@ export default function Company() {
             <DialogContent className="sm:max-w-sm">
               <DialogHeader>
                 <DialogTitle>Add branch</DialogTitle>
-                <DialogDescription>Register a new operational site under {company.name}.</DialogDescription>
+                <DialogDescription>Register a new operational site under {activeCompany?.name || "the company"}.</DialogDescription>
               </DialogHeader>
               <form className="space-y-4" onSubmit={onAddBranch}>
                 <div className="space-y-1.5">
@@ -113,22 +136,74 @@ export default function Company() {
 
       <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-3 lg:p-6">
         <div className="vx-card vx-card-hover bg-card p-4 ring-1 sm:p-5 ring-inset ring-border lg:col-span-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Company profile</p>
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Company profile</p>
+            <Dialog open={editProfileOpen} onOpenChange={setEditProfileOpen}>
+              <DialogTrigger asChild>
+                <button className="text-[11px] font-semibold text-primary hover:underline">Manage Profile</button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Edit Profile</DialogTitle>
+                </DialogHeader>
+                <form className="space-y-4" onSubmit={onEditProfile}>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="comp-name">Company Name</Label>
+                    <Input id="comp-name" {...regEdit("name")} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="comp-industry">Industry</Label>
+                    <Input id="comp-industry" {...regEdit("industry")} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="comp-phone">Phone</Label>
+                      <Input id="comp-phone" {...regEdit("phone")} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="comp-website">Website</Label>
+                      <Input id="comp-website" {...regEdit("website")} />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="comp-address">Address</Label>
+                    <Input id="comp-address" {...regEdit("address")} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="comp-city">City</Label>
+                      <Input id="comp-city" {...regEdit("city")} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="comp-country">Country</Label>
+                      <Input id="comp-country" {...regEdit("country")} />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button type="submit" disabled={isEditSubmitting}>
+                      Save Changes
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
           <div className="mt-4 flex items-center gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-md bg-primary/15 text-lg font-bold text-primary ring-1 ring-inset ring-primary/25">AN</div>
+            <div className="grid h-12 w-12 place-items-center rounded-md bg-primary/15 text-lg font-bold text-primary ring-1 ring-inset ring-primary/25">
+              {activeCompany?.name?.substring(0, 2).toUpperCase() || "C"}
+            </div>
             <div>
-              <p className="text-[15px] font-semibold">{company.name}</p>
-              <p className="text-mono text-[11px] text-muted-foreground">{company.code}</p>
+              <p className="text-[15px] font-semibold">{activeCompany?.name || "Company Name"}</p>
+              <p className="text-mono text-[11px] text-muted-foreground">{activeCompany?.id || "N/A"}</p>
             </div>
           </div>
           <dl className="mt-5 space-y-2.5 text-[12px]">
             {[
-              ["Industry", "Heavy Logistics · Steel"],
-              ["Headquarters", "Lagos, Nigeria"],
-              ["Contact", "operations@primelift.ng"],
-              ["Phone", "+234 1 442 8100"],
-              ["VAT", "NG 8624 12 908 B01"],
-              ["Fiscal year", "January – December"],
+              ["Industry", profile?.industry || "Not Specified"],
+              ["Address", profile?.address || "Not Specified"],
+              ["City/Country", profile?.city || profile?.country ? `${profile?.city || ""}, ${profile?.country || ""}`.replace(/^, |^,$/, "") : "Not Specified"],
+              ["Phone", profile?.phone || "Not Specified"],
+              ["Website", profile?.website || "Not Specified"],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-4">
                 <dt className="text-muted-foreground">{k}</dt>
@@ -144,35 +219,39 @@ export default function Company() {
             <p className="text-[11px] text-muted-foreground">Operational sites under this organisation</p>
           </div>
           <ul className="divide-y divide-border">
-            {branches.map((b) => (
-              <li key={b.id} className="flex items-center gap-4 px-5 py-4">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[color:var(--surface)] ring-1 ring-inset ring-border">
-                  <Building2 className="h-4 w-4 text-primary" strokeWidth={1.75} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold">{b.name}</p>
-                  <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <MapPin className="h-3 w-3" /> {b.city}, {b.country}
-                  </p>
-                </div>
-                <div className="hidden gap-6 md:flex">
-                  <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Assets</p>
-                    <p className="text-mono text-[13px] font-medium">{b.assets}</p>
+            {branches.length === 0 ? (
+              <li className="px-5 py-6 text-center text-[12px] text-muted-foreground">No branches found.</li>
+            ) : (
+              branches.map((b) => (
+                <li key={b.id} className="flex items-center gap-4 px-5 py-4">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[color:var(--surface)] ring-1 ring-inset ring-border">
+                    <Building2 className="h-4 w-4 text-primary" strokeWidth={1.75} />
                   </div>
-                  <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Users</p>
-                    <p className="text-mono text-[13px] font-medium">{b.users}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold">{b.name}</p>
+                    <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <MapPin className="h-3 w-3" /> {b.city}, {b.country}
+                    </p>
                   </div>
-                </div>
-                <button
-                  onClick={() => setManageTarget(b)}
-                  className="rounded-md border border-border px-2.5 py-1 text-[11px] font-medium hover:bg-[color:var(--surface-2)]"
-                >
-                  Manage
-                </button>
-              </li>
-            ))}
+                  <div className="hidden gap-6 md:flex">
+                    <div className="text-right">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Assets</p>
+                      <p className="text-mono text-[13px] font-medium">{b.assets}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Users</p>
+                      <p className="text-mono text-[13px] font-medium">{b.users}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setManageTarget(b)}
+                    className="rounded-md border border-border px-2.5 py-1 text-[11px] font-medium hover:bg-[color:var(--surface-2)]"
+                  >
+                    Manage
+                  </button>
+                </li>
+              ))
+            )}
           </ul>
         </div>
       </div>

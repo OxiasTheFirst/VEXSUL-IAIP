@@ -35,7 +35,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { label: "Command Center", to: "/app", icon: LayoutDashboard, exact: true },
       { label: "Analytics", to: "/app/analytics", icon: LineChart },
       { label: "Reports", to: "/app/reports", icon: FileBarChart2 },
-      { label: "Notifications", to: "/app/notifications", icon: Bell, badge: "6" },
+      { label: "Notifications", to: "/app/notifications", icon: Bell },
     ],
   },
   {
@@ -43,7 +43,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { label: "Assets", to: "/app/assets", icon: Boxes },
       { label: "Maintenance", to: "/app/maintenance", icon: Wrench },
-      { label: "Work Orders", to: "/app/work-orders", icon: ClipboardList, badge: "42" },
+      { label: "Work Orders", to: "/app/work-orders", icon: ClipboardList },
       { label: "Devices", to: "/app/devices", icon: Radio, tag: "Beta" },
       { label: "Site Map", icon: Map, soon: true },
       { label: "Technicians", icon: HardHat, soon: true },

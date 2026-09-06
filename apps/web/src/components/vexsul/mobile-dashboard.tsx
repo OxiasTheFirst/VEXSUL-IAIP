@@ -8,24 +8,9 @@ import { StatusChip } from "./status-chip";
 import { cn } from "@/lib/utils";
 import { type Priority, type WorkOrderStatus } from "@/lib/types";
 
-const workOrders = [
-  { id: "WO-2026-01184", title: "Hydraulic leak — mast cylinder", equipment: "FLK-04022", assignee: "Chioma Nwosu", priority: "high" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-22", eta: "2026-07-27" },
-  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-24", eta: "2026-07-26" },
-  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-30" },
-  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-23", eta: "2026-07-29" },
-  { id: "WO-2026-01188", title: "Bearing replacement — drive axle", equipment: "MFG-88014", assignee: "Samuel Adeyemi", priority: "medium" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-21", eta: "2026-07-28" },
-  { id: "WO-2026-01189", title: "Firmware update — telematics module", equipment: "WHE-22011", assignee: "Amina Bello", priority: "low" as Priority, status: "completed" as WorkOrderStatus, created: "2026-07-18", eta: "2026-07-20" },
-  { id: "WO-2026-01190", title: "Battery cell diagnostic", equipment: "FLK-04030", assignee: "Chinedu Okafor", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-31" },
-];
-
-const activity = [
-  { at: "10:42", user: "Chioma Nwosu", action: "closed sub-task", target: "WO-2026-01184 · Seal replacement" },
-  { at: "10:31", user: "System", action: "raised critical alert on", target: "CRN-30014 (Load moment >108%)" },
-  { at: "09:58", user: "Adebayo Ogunleye", action: "uploaded 3 photos to", target: "WO-2026-01186" },
-  { at: "09:12", user: "Ibrahim Musa", action: "requested parts for", target: "WO-2026-01187 · Coolant hose kit" },
-  { at: "08:47", user: "Esther Udo", action: "acknowledged", target: "WO-2026-01185" },
-  { at: "08:20", user: "Amina Bello", action: "signed off", target: "PM checklist · WHE-22011" },
-];
+import { workOrderService, type WorkOrder } from "@/lib/services/work-order-service";
+import { userService, type PlatformUser } from "@/lib/services/user-service";
+import { authStore, type Session } from "@/lib/platform/auth";
 import { reportService, type AnalyticsSnapshot } from "@/lib/services/report-service";
 import { notificationService, type Notification } from "@/lib/services/notification-service";
 import { useEffect } from "react";
@@ -101,18 +86,31 @@ function ViewAll({ to, label = "View all" }: { to: string; label?: string }) {
 export function MobileDashboard() {
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
+  const [technicians, setTechnicians] = useState<PlatformUser[]>([]);
+  const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
+    setSession(authStore.getSession() ?? authStore.hydrate());
+    const unsub = authStore.subscribe(setSession);
+    
     reportService.getLatestSnapshot().then(setSnapshot);
     notificationService.list().then(setNotifications);
+    workOrderService.list().then(setWorkOrders).catch(() => {});
+    userService.list().then(setTechnicians).catch(() => {});
+
+    return unsub;
   }, []);
+
+  const activeCompany = session?.user?.company;
+  const activity: any[] = [];
 
   return (
     <div className="animate-fade-in space-y-3 p-3 pb-6">
       {/* Greeting */}
       <header className="px-1 pt-2">
-        <p className="text-mono text-[10px] uppercase tracking-[0.16em] text-primary">Command Center · Apapa DC-1</p>
-        <h1 className="mt-1 text-[22px] font-semibold leading-tight text-foreground">Good morning, Esther</h1>
+        <p className="text-mono text-[10px] uppercase tracking-[0.16em] text-primary">Command Center {activeCompany ? `· ${activeCompany.name}` : ""}</p>
+        <h1 className="mt-1 text-[22px] font-semibold leading-tight text-foreground">Good morning, {session?.user?.firstName || "User"}</h1>
         <p className="mt-1 flex items-center gap-1.5 text-[12px] text-muted-foreground">
           <Heartbeat /> Live telemetry · synced 12s ago
         </p>
@@ -126,7 +124,7 @@ export function MobileDashboard() {
               { l: "Equipment Offline", v: snapshot?.assetsUnderMaintenance ?? 0, i: PowerOff, tone: "danger" as const },
               { l: "Maintenance Due", v: snapshot?.assetsUnderMaintenance ?? 0, i: Wrench, tone: "warning" as const },
               { l: "Critical Alerts", v: snapshot?.criticalAlerts ?? 0, i: AlertTriangle, tone: "danger" as const },
-              { l: "Technicians Online", v: 12, i: HardHat, tone: "primary" as const },
+              { l: "Technicians Online", v: technicians.length, i: HardHat, tone: "primary" as const },
               { l: "Work Orders Today", v: snapshot?.openWorkOrders ?? 0, i: ClipboardList, tone: "primary" as const },
             ].map((k) => (
               <article
@@ -211,28 +209,32 @@ export function MobileDashboard() {
       {/* 4 — Active work orders */}
       <Section title="Active Work Orders" note="Latest 5" action={<ViewAll to="/app/work-orders" />}>
         <ul className="space-y-2.5">
-          {workOrders.slice(0, 5).map((w) => (
-            <li key={w.id}>
-              <Link
-                href="/app/work-orders"
-                className="block rounded-xl border border-border bg-[color:var(--surface-2)] p-3 transition-transform active:scale-[0.99]"
-              >
-                <div className="flex items-center gap-2">
-                  <StatusChip tone={w.priority === "critical" ? "critical-p" : w.priority} dot={false} />
-                  <StatusChip tone={w.status} dot={false} />
-                  <span className="text-mono ml-auto shrink-0 text-[10px] text-muted-foreground">{w.id.slice(-5)}</span>
-                </div>
-                <p className="mt-2 text-[13px] font-medium leading-snug text-foreground">{w.title}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                  <span className="text-mono text-primary">{w.equipment}</span>
-                  <span>{w.assignee}</span>
-                  <span className="ml-auto inline-flex items-center gap-1">
-                    <CalendarDays className="h-3 w-3" /> {w.eta}
-                  </span>
-                </div>
-              </Link>
-            </li>
-          ))}
+          {workOrders.length === 0 ? (
+            <li className="px-5 py-6 text-center text-[12px] text-muted-foreground">No open work orders</li>
+          ) : (
+            workOrders.slice(0, 5).map((w) => (
+              <li key={w.id}>
+                <Link
+                  href="/app/work-orders"
+                  className="block rounded-xl border border-border bg-[color:var(--surface-2)] p-3 transition-transform active:scale-[0.99]"
+                >
+                  <div className="flex items-center gap-2">
+                    <StatusChip tone={w.priority === "critical" ? "critical-p" : w.priority} dot={false} />
+                    <StatusChip tone={w.status} dot={false} />
+                    <span className="text-mono ml-auto shrink-0 text-[10px] text-muted-foreground">{w.workOrderNumber || w.id.slice(-5)}</span>
+                  </div>
+                  <p className="mt-2 text-[13px] font-medium leading-snug text-foreground">{w.title}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span className="text-mono text-primary">{w.equipment?.assetCode || w.equipmentId}</span>
+                    <span>{w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned"}</span>
+                    <span className="ml-auto inline-flex items-center gap-1">
+                      <CalendarDays className="h-3 w-3" /> {w.scheduledDate ? new Date(w.scheduledDate).toLocaleDateString() : "TBD"}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))
+          )}
         </ul>
         <Link
           href="/app/work-orders"
@@ -246,9 +248,9 @@ export function MobileDashboard() {
       <Section title="Maintenance" note="Next 7 days" action={<ViewAll to="/app/maintenance" label="Schedule" />}>
         <div className="grid grid-cols-3 gap-2">
           {[
-            { l: "Upcoming", v: 74, i: CalendarDays, c: "text-primary" },
-            { l: "Overdue", v: 9, i: AlertTriangle, c: "text-destructive" },
-            { l: "Completed", v: 18, i: CheckCircle2, c: "text-[color:var(--success)]" },
+            { l: "Upcoming", v: 0, i: CalendarDays, c: "text-primary" },
+            { l: "Overdue", v: 0, i: AlertTriangle, c: "text-destructive" },
+            { l: "Completed", v: 0, i: CheckCircle2, c: "text-[color:var(--success)]" },
           ].map((m) => (
             <div key={m.l} className="rounded-lg border border-border bg-[color:var(--surface-2)] p-3">
               <m.i className={cn("h-4 w-4", m.c)} strokeWidth={1.75} />
@@ -309,6 +311,9 @@ export function MobileDashboard() {
       <Section title="Recent Activity" note="Operational events" defaultOpen={false}>
         <ol className="relative space-y-3 pl-4">
           <span className="absolute left-[3px] top-1 h-[calc(100%-0.5rem)] w-px bg-border" />
+          {activity.length === 0 && (
+            <p className="text-[12px] text-muted-foreground text-center pb-4">No recent activity.</p>
+          )}
           {activity.slice(0, 5).map((a, i) => (
             <li key={i} className="relative">
               <span className="absolute -left-4 top-1.5 h-[7px] w-[7px] rounded-full bg-primary ring-4 ring-[color:var(--surface)]" />

@@ -22,25 +22,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-const branches = [
-  { id: "B1", name: "Apapa DC-1", city: "Apapa", country: "Nigeria", assets: 214, users: 46 },
-  { id: "B2", name: "Ikeja DC-2", city: "Ikeja", country: "Nigeria", assets: 188, users: 39 },
-  { id: "B3", name: "Onitsha Yard", city: "Onitsha", country: "Nigeria", assets: 156, users: 31 },
-  { id: "B4", name: "Port Harcourt Terminal", city: "Port Harcourt", country: "Nigeria", assets: 244, users: 58 },
-  { id: "B5", name: "Ogun Plant", city: "Ogun", country: "Nigeria", assets: 312, users: 84 },
-];
+const branches: { id: string; name: string; city: string; country: string; assets: number; users: number }[] = [];
 import { userService, type PlatformUser } from "@/lib/services/user-service";
 import { useEffect } from "react";
 
 type Role = { name: string; users: number; perms: string };
 
-const initialRoles: Role[] = [
-  { name: "Site Supervisor", users: 14, perms: "Full site access · manage work orders, users" },
-  { name: "Reliability Engineer", users: 8, perms: "Analytics, telemetry, PM planning" },
-  { name: "Maintenance Planner", users: 12, perms: "Schedule PM, assign technicians" },
-  { name: "Technician", users: 42, perms: "Execute work orders, upload attachments" },
-  { name: "Read Only", users: 21, perms: "View assets, reports, dashboards" },
-];
+const initialRoles: Role[] = [];
 
 const inviteSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -76,7 +64,7 @@ export default function Users() {
 
   const inviteForm = useForm<InviteValues>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { name: "", email: "", role: "Technician", branch: branches[0].name },
+    defaultValues: { name: "", email: "", role: initialRoles[0]?.name ?? "", branch: branches[0]?.name ?? "" },
   });
 
   const onInvite = inviteForm.handleSubmit(async (values) => {

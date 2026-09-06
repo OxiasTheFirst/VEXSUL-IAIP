@@ -9,25 +9,9 @@ import { StatusChip } from "@/components/vexsul/status-chip";
 import { LiveTelemetryPanel } from "@/components/vexsul/live-telemetry";
 import { CreateWorkOrderDialog } from "@/components/vexsul/create-work-order-dialog";
 import type { EquipmentStatus, Priority, WorkOrderStatus } from "@/lib/types";
-const equipment = [
-  { id: "EQ-04021", asset: "FLK-04021", model: "Toyota 8FGCU25", category: "Forklift", branch: "Apapa DC-1", status: "operational" as EquipmentStatus, health: 96, hours: 4812, assignee: "Adebayo Ogunleye", lastService: "2026-06-11" },
-  { id: "EQ-04022", asset: "FLK-04022", model: "Hyster H2.5FT", category: "Forklift", branch: "Apapa DC-1", status: "maintenance" as EquipmentStatus, health: 62, hours: 7245, assignee: "Chioma Nwosu", lastService: "2026-07-02" },
-  { id: "EQ-04023", asset: "GEN-11002", model: "Caterpillar C15", category: "Generator", branch: "Onitsha Yard", status: "operational" as EquipmentStatus, health: 88, hours: 12004, assignee: "Ibrahim Musa", lastService: "2026-05-19" },
-  { id: "EQ-04024", asset: "CRN-30014", model: "Liebherr LTM-1050", category: "Crane", branch: "Port Harcourt Terminal", status: "critical" as EquipmentStatus, health: 34, hours: 22115, assignee: "Esther Udo", lastService: "2026-04-08" },
-  { id: "EQ-04025", asset: "FLK-04030", model: "Toyota 8FGCU30", category: "Forklift", branch: "Ikeja DC-2", status: "operational" as EquipmentStatus, health: 91, hours: 3205, assignee: "Chinedu Okafor", lastService: "2026-07-18" },
-  { id: "EQ-04026", asset: "FLK-04031", model: "Crown FC 5250", category: "Forklift", branch: "Ikeja DC-2", status: "offline" as EquipmentStatus, health: 0, hours: 9112, assignee: "—", lastService: "2026-03-22" },
-  { id: "EQ-04027", asset: "WHE-22011", model: "Dematic AGV-Pallet", category: "Warehouse AGV", branch: "Onitsha Yard", status: "operational" as EquipmentStatus, health: 82, hours: 1784, assignee: "Amina Bello", lastService: "2026-07-01" },
-];
-const workOrders = [
-  { id: "WO-2026-01184", title: "Hydraulic leak — mast cylinder", equipment: "FLK-04022", assignee: "Chioma Nwosu", priority: "high" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-22", eta: "2026-07-27" },
-  { id: "WO-2026-01185", title: "Load moment sensor recalibration", equipment: "CRN-30014", assignee: "Esther Udo", priority: "critical" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-24", eta: "2026-07-26" },
-  { id: "WO-2026-01186", title: "Quarterly PM — 500h service", equipment: "FLK-04021", assignee: "Adebayo Ogunleye", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-30" },
-  { id: "WO-2026-01187", title: "Coolant temperature threshold", equipment: "GEN-11002", assignee: "Ibrahim Musa", priority: "high" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-23", eta: "2026-07-29" },
-  { id: "WO-2026-01188", title: "Bearing replacement — drive axle", equipment: "MFG-88014", assignee: "Samuel Adeyemi", priority: "medium" as Priority, status: "in_progress" as WorkOrderStatus, created: "2026-07-21", eta: "2026-07-28" },
-  { id: "WO-2026-01189", title: "Firmware update — telematics module", equipment: "WHE-22011", assignee: "Amina Bello", priority: "low" as Priority, status: "completed" as WorkOrderStatus, created: "2026-07-18", eta: "2026-07-20" },
-  { id: "WO-2026-01190", title: "Battery cell diagnostic", equipment: "FLK-04030", assignee: "Chinedu Okafor", priority: "medium" as Priority, status: "pending" as WorkOrderStatus, created: "2026-07-25", eta: "2026-07-31" },
-];
+
 import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
+import { workOrderService, type WorkOrder } from "@/lib/services/work-order-service";
 import { sensorsFor } from "@/services/simulation/engine";
 import { sensorSpecs } from "@/services/simulation/sensors";
 import {
@@ -59,49 +43,12 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number];
 
-const timeline = [
-  { at: "2026-07-25 09:42", type: "alert", title: "Hydraulic pressure trending above threshold", meta: "Sensor · PR-14" },
-  { at: "2026-07-22 14:10", type: "wo", title: "WO-2026-01184 opened — Hydraulic leak · mast cylinder", meta: "Assigned to Chioma Nwosu" },
-  { at: "2026-07-11 10:30", type: "pm", title: "500-hour preventive maintenance completed", meta: "Adebayo Ogunleye · 3h 20m" },
-  { at: "2026-06-01 08:00", type: "assign", title: "Reassigned to Apapa DC-1", meta: "By Esther Udo" },
-  { at: "2025-11-04 —", type: "reg", title: "Asset registered", meta: "QR passport issued · VX-QR-04022" },
-];
-
-const documents = [
-  { name: "Operator manual — rev 4.2", kind: "PDF", size: "8.4 MB", added: "2025-11-04" },
-  { name: "Manufacturer warranty certificate", kind: "PDF", size: "220 KB", added: "2025-11-04" },
-  { name: "Hydraulic schematic", kind: "DWG", size: "1.1 MB", added: "2026-01-18" },
-  { name: "Load test certificate 2026", kind: "PDF", size: "540 KB", added: "2026-03-02" },
-  { name: "Insurance cover note — Leadway", kind: "PDF", size: "310 KB", added: "2026-04-15" },
-];
-
-const inspections = [
-  { at: "2026-07-20", by: "Adebayo Ogunleye", type: "Daily pre-use check", result: "pass", findings: "No defects observed" },
-  { at: "2026-07-13", by: "Chioma Nwosu", type: "Weekly hydraulics", result: "fail", findings: "Weep at mast cylinder gland" },
-  { at: "2026-07-06", by: "Chinedu Okafor", type: "Weekly hydraulics", result: "pass", findings: "Within tolerance" },
-  { at: "2026-06-30", by: "Esther Udo", type: "Monthly safety audit", result: "pass", findings: "Horn, lights and seatbelt verified" },
-];
-
-const compliance = [
-  { item: "Statutory load test (LOLER equivalent)", authority: "Federal Ministry of Labour", status: "valid", due: "2027-03-02" },
-  { item: "Operator certification — 3 assigned", authority: "NIOSH Nigeria", status: "valid", due: "2026-11-30" },
-  { item: "Emission / noise compliance", authority: "NESREA", status: "due", due: "2026-08-31" },
-  { item: "NDPR data processing register", authority: "NDPC", status: "valid", due: "2027-01-01" },
-];
-
-const maintenancePlan = [
-  { code: "PM-250", task: "250-hour lubrication & filter change", interval: "250 h", last: "2026-06-11", next: "2026-08-14", owner: "Adebayo Ogunleye" },
-  { code: "PM-500", task: "500-hour full inspection", interval: "500 h", last: "2026-04-02", next: "2026-09-02", owner: "Chioma Nwosu" },
-  { code: "PM-1000", task: "Annual hydraulic overhaul", interval: "1000 h", last: "2025-12-19", next: "2026-12-19", owner: "Samuel Adeyemi" },
-];
-
-const auditLog = [
-  { at: "2026-07-25 09:44", actor: "system@vexsul", action: "alert.raised", detail: "threshold breach · pressure" },
-  { at: "2026-07-22 14:10", actor: "esther.udo", action: "workorder.create", detail: "WO-2026-01184" },
-  { at: "2026-07-11 13:55", actor: "adebayo.ogunleye", action: "maintenance.close", detail: "PM-500 signed off" },
-  { at: "2026-06-01 08:00", actor: "esther.udo", action: "asset.update", detail: "branch → Apapa DC-1" },
-  { at: "2025-11-04 09:15", actor: "system@vexsul", action: "passport.issue", detail: "QR VX-QR-04022" },
-];
+const timeline: any[] = [];
+const documents: any[] = [];
+const inspections: any[] = [];
+const compliance: any[] = [];
+const maintenancePlan: any[] = [];
+const auditLog: any[] = [];
 
 function downloadPlaceholder(name: string, kind: string) {
   const text = `${name}\n\nThis is a placeholder for a ${kind} document. Real document storage and retrieval ships with the backend integration phase (see docs/MIGRATION_PLAN.md).`;
@@ -119,26 +66,35 @@ function downloadPlaceholder(name: string, kind: string) {
 
 export default function AssetPassport() {
   const params = useParams<{ id: string }>();
-  const initialAsset = equipment.find((e) => e.id === params.id) ?? equipment[0]!;
-  const [asset, setAsset] = useState<Equipment>(initialAsset);
+  const [asset, setAsset] = useState<Equipment | null>(null);
   const [tab, setTab] = useState<Tab>("Overview");
-  const [qrSeed, setQrSeed] = useState(asset.hours);
-  const assetWorkOrders = workOrders.filter((w) => w.equipment === asset.asset);
+  const [qrSeed, setQrSeed] = useState(0);
+  const [assetWorkOrders, setAssetWorkOrders] = useState<WorkOrder[]>([]);
 
   useEffect(() => {
     if (params.id) {
       equipmentService.get(params.id).then((item) => {
-        if (item) setAsset(item);
+        if (item) {
+          setAsset(item);
+          setQrSeed(item.hours);
+        }
       });
+      // Currently we can't filter WO easily, just list all
+      workOrderService.list().then(orders => {
+        setAssetWorkOrders(orders.filter(w => w.equipmentId === params.id || w.equipment?.assetCode === params.id));
+      }).catch(() => {});
     }
   }, [params.id]);
 
   const reissueQr = () => {
+    if (!asset) return;
     setQrSeed(Math.floor(Math.random() * 100000));
     toast.success("QR passport reissued", { description: `VX-QR-${asset.id.replace("EQ-", "")} · valid immediately` });
   };
 
-
+  if (!asset) {
+    return <div className="p-8 text-center text-muted-foreground">Loading asset passport...</div>;
+  }
 
   return (
     <div>
@@ -277,7 +233,7 @@ export default function AssetPassport() {
                   />
                 </div>
               ) : (
-                <Table head={["ID", "Title", "Assignee", "Priority", "Status", "ETA"]} rows={assetWorkOrders.map((w) => [w.id, w.title, w.assignee, w.priority, w.status.replace("_", " "), w.eta])} />
+                <Table head={["ID", "Title", "Assignee", "Priority", "Status", "ETA"]} rows={assetWorkOrders.map((w) => [w.id, w.title, w.assignedUser ? `${w.assignedUser.firstName} ${w.assignedUser.lastName}` : "Unassigned", w.priority, w.status.replace("_", " "), w.scheduledDate ? new Date(w.scheduledDate).toLocaleDateString() : "TBD"])} />
               )}
             </Panel>
           )}
@@ -285,19 +241,22 @@ export default function AssetPassport() {
           {tab === "Inspections" && (
             <Panel title="Inspection history" subtitle="Checklist submissions from the field app">
               <ul className="divide-y divide-border">
-                {inspections.map((i) => (
-                  <li key={i.at} className="flex items-start gap-3 px-4 py-3 sm:px-5">
-                    <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${i.result === "pass" ? "bg-[color:var(--success)]" : "bg-destructive"}`} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium">{i.type}</p>
-                      <p className="text-[11px] text-muted-foreground">{i.findings}</p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-mono text-[10px] text-muted-foreground">{i.at}</p>
-                      <p className="text-[11px] text-muted-foreground">{i.by}</p>
-                    </div>
-                  </li>
-                ))}
+                {inspections.length === 0 ? (
+                  <li className="px-5 py-6 text-center text-[12px] text-muted-foreground">No inspection history found.</li>
+                ) : (
+                  inspections.map((i) => (
+                    <li key={i.at} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+                      <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${i.result === "pass" ? "bg-[color:var(--success)]" : "bg-destructive"}`} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-medium">{i.type}</p>
+                        <p className="mt-1 text-[12px] text-foreground">{i.findings}</p>
+                        <p className="mt-1 text-mono text-[10px] text-muted-foreground">
+                          {i.at} · {i.by}
+                        </p>
+                      </div>
+                    </li>
+                  ))
+                )}
               </ul>
             </Panel>
           )}
@@ -305,23 +264,27 @@ export default function AssetPassport() {
           {tab === "Documents" && (
             <Panel title="Attached documents" subtitle="Manuals, certificates and schematics">
               <ul className="divide-y divide-border">
-                {documents.map((d) => (
-                  <li key={d.name} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium">{d.name}</p>
-                      <p className="text-mono text-[10px] text-muted-foreground">
-                        {d.kind} · {d.size} · added {d.added}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => downloadPlaceholder(d.name, d.kind)}
-                      className="shrink-0 rounded-md border border-border px-2.5 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-                    >
-                      Download
-                    </button>
-                  </li>
-                ))}
+                {documents.length === 0 ? (
+                  <li className="px-5 py-6 text-center text-[12px] text-muted-foreground">No documents found.</li>
+                ) : (
+                  documents.map((d) => (
+                    <li key={d.name} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[color:var(--surface)] sm:px-5">
+                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium">{d.name}</p>
+                        <p className="text-mono mt-0.5 text-[10px] text-muted-foreground">
+                          {d.kind} · {d.size} · uploaded {d.added}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => downloadPlaceholder(d.name, d.kind)}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-[color:var(--surface-2)] hover:text-foreground"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))
+                )}
               </ul>
             </Panel>
           )}
@@ -329,16 +292,23 @@ export default function AssetPassport() {
           {tab === "Compliance" && (
             <Panel title="Regulatory compliance" subtitle="Statutory obligations tracked per asset">
               <ul className="divide-y divide-border">
-                {compliance.map((c) => (
-                  <li key={c.item} className="flex items-start gap-3 px-4 py-3 sm:px-5">
-                    <ShieldCheck className={`h-4 w-4 shrink-0 ${c.status === "valid" ? "text-[color:var(--success)]" : "text-[color:var(--warning)]"}`} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium">{c.item}</p>
-                      <p className="text-[11px] text-muted-foreground">{c.authority}</p>
-                    </div>
-                    <p className="text-mono shrink-0 text-[11px] text-muted-foreground">due {c.due}</p>
-                  </li>
-                ))}
+                {compliance.length === 0 ? (
+                  <li className="px-5 py-6 text-center text-[12px] text-muted-foreground">No compliance records found.</li>
+                ) : (
+                  compliance.map((c) => (
+                    <li key={c.item} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                      <ShieldCheck className={`h-4 w-4 shrink-0 ${c.status === "valid" ? "text-[color:var(--success)]" : "text-destructive"}`} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium">{c.item}</p>
+                        <p className="text-mono mt-0.5 text-[10px] text-muted-foreground">{c.authority}</p>
+                      </div>
+                      <div className="text-right">
+                        <StatusChip tone={c.status as any} />
+                        <p className="text-mono mt-1 pr-1 text-[10px] text-muted-foreground">Due {c.due}</p>
+                      </div>
+                    </li>
+                  ))
+                )}
               </ul>
             </Panel>
           )}

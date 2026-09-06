@@ -6,6 +6,41 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 5.6 — Local Product Acceptance Test (Unblocked)
+
+**Objective:** Run the actual browser acceptance tests against the integrated local Next.js frontend and NestJS API.
+
+**Changes:**
+- Discovered that the local API was crashing during bootstrap because BullMQ requires Redis (`ECONNREFUSED` on port 6379), and Docker Desktop was unavailable to start a local Redis container.
+- Updated `main.ts` to dynamically check for Redis availability via `ioredis` before calling `NestFactory.create`, setting `process.env.REDIS_AVAILABLE`.
+- Converted `QueuesModule`, `TelemetryQueueModule`, and `VerificationQueueModule` to dynamic modules (using `.register()`) that conditionally initialize BullMQ based on Redis availability.
+- Queue dependencies are replaced with mock providers that throw explicit `ServiceUnavailableException` (503 HTTP status) when `add()` is called, preventing silent job consumption.
+- Updated `health.controller.ts` to report `status: "degraded"` and `redis: "unavailable"` when Redis is down.
+- Ensured production mode correctly fails to boot when Redis is unavailable, maintaining isolation and security.
+- Verified that the backend successfully boots locally without Redis and that the frontend loads correctly.
+- **Result:** Local runtime acceptance testing in the browser is explicitly UNBLOCKED. The application degrades gracefully during local development by rejecting queue operations explicitly, without compromising production queue behavior.
+
+## Phase 5.5 — Product Data & Frontend Completion Audit (Login 404 Fix)
+
+**Objective:** Fix the `/login` route 404 issue and complete the data audit to ensure the frontend uses real backend records.
+
+**Changes:**
+- Diagnosed `/login` returning 404 in development mode.
+- Identified the root cause: A corrupted Next.js Turbopack cache (`.next`) containing a severely malformed `routes.d.ts` file with syntax errors, which broke the internal route mapper and caused valid routes like `/login` and `/app` to return 404.
+- Fixed the issue by recursively deleting the corrupted `apps/web/.next` directory, allowing Next.js to regenerate the route types correctly upon restart.
+- Verified `/login` successfully loads (`200 OK`) and the application typechecks and builds successfully.
+
+## Phase 6A — Cloud Architecture & Readiness Audit
+
+**Objective:** Audit the current implementation and draft the authoritative `CLOUD.md` deployment architecture plan prior to any AWS provisioning.
+
+**Changes:**
+- Evaluated frontend, API, Database, queues, and real-time architectures for production readiness.
+- Drafted `CLOUD.md` documenting the deployment topology (Next.js on Vercel/Amplify, NestJS on Fargate/EB, RDS, ElastiCache, IoT Core).
+- Confirmed S3 integration is not strictly required for MVP but planned for future document uploads.
+- Validated current project state and updated handover artifacts for Phase 6B provisioning.
+
+
 ## Phase 5 — Frontend Integration
 
 **Objective:** Wire up the newly built backend modules (Notifications, Reports, Telemetry WebSockets) to the Next.js frontend UI and fully purge local mock data dependencies.

@@ -3,8 +3,45 @@ import { NestFactory } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { AppModule } from "./app.module";
 import type { AppConfig } from "./config/configuration";
+import { default as Redis } from "ioredis";
 
 async function bootstrap() {
+  const redisPort = parseInt(process.env.REDIS_PORT ?? "6379", 10);
+  const redisHost = process.env.REDIS_HOST ?? "localhost";
+  const isProd = process.env.NODE_ENV === "production";
+
+  let redisAvailable = false;
+  try {
+    const redis = new Redis({
+      host: redisHost,
+      port: redisPort,
+      maxRetriesPerRequest: 0,
+      connectTimeout: 2000,
+      retryStrategy: () => null, // Do not retry
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      redis.on("ready", () => {
+        redisAvailable = true;
+        redis.disconnect();
+        resolve();
+      });
+      redis.on("error", (err) => {
+        redis.disconnect();
+        reject(err);
+      });
+    });
+  } catch (err) {
+    if (isProd) {
+      // eslint-disable-next-line no-console
+      console.error("Configuration Error: Redis is required for production. Startup failed.");
+      process.exit(1);
+    }
+    // eslint-disable-next-line no-console
+    console.warn("Redis is unavailable. Queues will be disabled for local development.");
+  }
+  process.env.REDIS_AVAILABLE = redisAvailable ? "true" : "false";
+
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService<AppConfig, true>);
 

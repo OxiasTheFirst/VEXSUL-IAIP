@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/platform/http";
 import { endpoints } from "@/lib/platform/endpoints";
 import { authStore } from "@/lib/platform/auth";
 
-const DEMO_CODE = ["4", "1", "2", "8", "0", "6"];
+
 
 export default function OtpPage() {
   const router = useRouter();
@@ -97,7 +97,7 @@ export default function OtpPage() {
                 }}
                 inputMode="numeric"
                 maxLength={1}
-                defaultValue={DEMO_CODE[i]}
+
                 onChange={(e) => {
                   if (e.target.value && i < 5) refs.current[i + 1]?.focus();
                 }}
