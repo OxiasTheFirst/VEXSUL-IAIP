@@ -34,4 +34,9 @@ export const userService = {
   },
 
   endpointsContract: endpoints.users,
+  
+  /** Clear local in-memory cache */
+  clearCache() {
+    store = [];
+  },
 };

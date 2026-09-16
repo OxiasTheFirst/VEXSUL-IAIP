@@ -9,6 +9,9 @@
 import type { Role } from "./rbac";
 import { platformConfig } from "./config";
 import { endpoints } from "./endpoints";
+import { userService } from "@/lib/services/user-service";
+import { equipmentService } from "@/lib/services/equipment-service";
+import { deviceService } from "@/lib/services/device-service";
 
 export type UserProfile = {
   id: string;
@@ -149,6 +152,13 @@ export const authStore = {
   },
 
   clear() {
+    userService.clearCache();
+    equipmentService.clearCache();
+    deviceService.clearCache();
+    if (typeof window !== "undefined") {
+      window.sessionStorage.clear();
+      window.localStorage.clear();
+    }
     authStore.setSession(null);
   },
 };

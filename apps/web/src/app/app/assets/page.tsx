@@ -30,15 +30,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-const branches = [
-  { id: "B1", name: "Apapa DC-1", city: "Apapa", country: "Nigeria", assets: 214, users: 46 },
-  { id: "B2", name: "Ikeja DC-2", city: "Ikeja", country: "Nigeria", assets: 188, users: 39 },
-  { id: "B3", name: "Onitsha Yard", city: "Onitsha", country: "Nigeria", assets: 156, users: 31 },
-  { id: "B4", name: "Port Harcourt Terminal", city: "Port Harcourt", country: "Nigeria", assets: 244, users: 58 },
-  { id: "B5", name: "Ogun Plant", city: "Ogun", country: "Nigeria", assets: 312, users: 84 },
-];
 import type { EquipmentStatus } from "@/lib/types";
 import { equipmentService, type Equipment } from "@/lib/services/equipment-service";
+import { siteService, type Site } from "@/lib/services/site-service";
 
 const categories = ["Forklift", "Generator", "Crane", "Warehouse", "Manufacturing", "AGV"];
 
@@ -46,7 +40,7 @@ const registerSchema = z.object({
   asset: z.string().min(3, "Asset number is required"),
   model: z.string().min(2, "Model is required"),
   category: z.string().min(1, "Select a category"),
-  branch: z.string().min(1, "Select a branch"),
+  branchId: z.string().min(1, "Select a branch"),
   assignee: z.string().min(2, "Assign an owner"),
 });
 type RegisterValues = z.infer<typeof registerSchema>;
@@ -77,9 +71,11 @@ export default function Assets() {
   const [status, setStatus] = useState<string>("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [registerOpen, setRegisterOpen] = useState(false);
+  const [sites, setSites] = useState<Site[]>([]);
 
   useEffect(() => {
     equipmentService.list().then(setEquipment);
+    siteService.getMySites().then(setSites);
   }, []);
 
   const rows = useMemo(() => {
@@ -128,11 +124,16 @@ export default function Assets() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { asset: "", model: "", category: "Forklift", branch: branches[0].name, assignee: "" },
+    defaultValues: { asset: "", model: "", category: "Forklift", branchId: "", assignee: "" },
   });
 
   const onRegister = handleSubmit(async (values) => {
-    const created = await equipmentService.create(values);
+    const selectedSite = sites.find((s) => s.id === values.branchId);
+    const created = await equipmentService.create({
+      ...values,
+      branch: selectedSite?.name || "Unknown Branch",
+      branchId: values.branchId,
+    });
     setEquipment((prev) => (prev ? [created, ...prev] : [created]));
     toast.success(`${created.asset} registered`, { description: created.model });
     reset();
@@ -144,7 +145,7 @@ export default function Assets() {
       <PageHeader
         eyebrow="Asset Registry"
         title="Assets"
-        description={`${equipment?.length ?? "…"} registered assets across ${branches.length} branches.`}
+        description={`${equipment?.length ?? "…"} registered assets across ${sites.length} branches.`}
         actions={
           <>
             <button
@@ -197,18 +198,19 @@ export default function Assets() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="a-branch">Branch</Label>
-                    <Select value={watch("branch")} onValueChange={(v) => setValue("branch", v, { shouldValidate: true })}>
+                    <Select value={watch("branchId")} onValueChange={(v) => setValue("branchId", v, { shouldValidate: true })}>
                       <SelectTrigger id="a-branch" className="w-full">
-                        <SelectValue />
+                        <SelectValue placeholder={sites.length === 0 ? "No branches available" : "Select a branch"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {branches.map((b) => (
-                          <SelectItem key={b.id} value={b.name}>
+                        {sites.map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
                             {b.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {errors.branchId && <p className="text-[11px] text-destructive">{errors.branchId.message}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="a-assignee">Assignee</Label>
@@ -262,7 +264,7 @@ export default function Assets() {
             <FilterChip label="Branch" value={branch}>
               <DropdownMenuRadioGroup value={branch} onValueChange={setBranch}>
                 <DropdownMenuRadioItem value="All">All</DropdownMenuRadioItem>
-                {branches.map((b) => (
+                {sites.map((b) => (
                   <DropdownMenuRadioItem key={b.id} value={b.name}>
                     {b.name}
                   </DropdownMenuRadioItem>

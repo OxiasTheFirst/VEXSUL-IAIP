@@ -34,4 +34,11 @@ export class CompaniesService {
 
     return company;
   }
+
+  async getSites(companyId: string) {
+    const db = this.prisma.client as any;
+    return db.site.findMany({
+      where: { companyId },
+    });
+  }
 }

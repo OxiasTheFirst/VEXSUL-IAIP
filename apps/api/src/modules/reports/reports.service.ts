@@ -47,18 +47,18 @@ export class ReportsService {
     const db = this.prisma.client as any;
     if (!db.equipment || !db.workOrder || !db.alert || !db.analyticsSnapshot) {
       return {
-        id: "mock-snapshot",
+        id: `empty-snapshot-${Date.now()}`,
         companyId,
         snapshotDate: new Date(),
-        totalAssets: 150,
-        activeAssets: 142,
-        assetsUnderMaintenance: 5,
-        completedWorkOrders: 12,
-        openWorkOrders: 4,
-        criticalAlerts: 1,
-        uptimePercentage: 99.5,
-        averageHealthScore: 95.0,
-        monthlyCost: 12500.0,
+        totalAssets: 0,
+        activeAssets: 0,
+        assetsUnderMaintenance: 0,
+        completedWorkOrders: 0,
+        openWorkOrders: 0,
+        criticalAlerts: 0,
+        uptimePercentage: 0,
+        averageHealthScore: 0,
+        monthlyCost: 0,
       };
     }
 
@@ -87,13 +87,11 @@ export class ReportsService {
       where: { companyId, status: 'active', priority: 'critical' }
     });
 
-    // IMPORTANT: DEMO / MOCK FINANCIAL DATA
-    // The following financial metrics are explicitly mocked for demonstration purposes.
-    // The architecture does not yet define real financial data sources or ERP integrations.
-    // Do not present these as real business financial data.
-    const uptimePercentage = 99.5;
-    const averageHealthScore = 95.0;
-    const monthlyCost = 12500.0;
+    // In the future, these would be calculated from real telemetry and ERP data.
+    // For now, we return 0 rather than mock data.
+    const uptimePercentage = 0;
+    const averageHealthScore = 0;
+    const monthlyCost = 0;
     
     return db.analyticsSnapshot.create({
       data: {
@@ -138,36 +136,11 @@ export class ReportsService {
     });
     const statusDistribution = Object.entries(statusCounts).map(([name, value]) => ({ name, value }));
 
-    // Maintenance Trend (dummy implementation based on past 6 months for now, since generating a true timeline from actual data requires complex aggregation)
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-    const maintenanceTrend = months.map((month) => ({
-      name: month,
-      preventive: Math.floor(Math.random() * 20) + 10,
-      corrective: Math.floor(Math.random() * 10) + 2,
-    }));
-
-    // Downtime Series (mock)
-    const downtimeSeries = [
-      { date: "01", hours: 2.1 },
-      { date: "02", hours: 0 },
-      { date: "03", hours: 4.5 },
-      { date: "04", hours: 1.2 },
-      { date: "05", hours: 0 },
-    ];
-
-    // Availability Series (mock)
-    const availabilitySeries = downtimeSeries.map((d) => ({
-      date: d.date,
-      value: 100 - (d.hours / 24) * 100,
-    }));
-
-    // Cost Breakdown (mock)
-    const costBreakdown = [
-      { name: "Labor", value: 45000 },
-      { name: "Parts", value: 32000 },
-      { name: "External", value: 12000 },
-      { name: "Tools", value: 5000 },
-    ];
+    // Removed mock implementations. In the future, these will be aggregated from real data.
+    const maintenanceTrend: any[] = [];
+    const downtimeSeries: any[] = [];
+    const availabilitySeries: any[] = [];
+    const costBreakdown: any[] = [];
 
     return {
       statusDistribution,

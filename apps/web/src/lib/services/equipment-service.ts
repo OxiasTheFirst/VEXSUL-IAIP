@@ -117,6 +117,7 @@ export const equipmentService = {
     model: string;
     category: string;
     branch: string;
+    branchId?: string;
     assignee: string;
   }): Promise<Equipment> {
     try {
@@ -125,6 +126,7 @@ export const equipmentService = {
         model: input.model,
         category: input.category,
         branch: input.branch,
+        siteId: input.branchId, // send siteId specifically to backend
         assignee: input.assignee,
       });
       if (res && res.data) {
@@ -167,5 +169,10 @@ export const equipmentService = {
   },
 
   endpointsContract: endpoints.equipment,
+  
+  /** Clear local in-memory cache */
+  clearCache() {
+    store = [];
+  },
 };
 

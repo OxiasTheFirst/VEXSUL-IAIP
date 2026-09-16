@@ -129,4 +129,9 @@ export const deviceService = {
       { id: "dt-5", name: "Power Meter", protocol: "zigbee", description: "Voltage, current, and energy consumption" },
     ];
   },
+  
+  /** Clear local in-memory cache */
+  clearCache() {
+    store = [];
+  },
 };

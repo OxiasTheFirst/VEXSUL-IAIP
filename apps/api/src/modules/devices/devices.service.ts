@@ -170,6 +170,16 @@ export class DevicesService {
         }
       }
 
+      if (dto.siteId) {
+        const site = await db.site.findUnique({ where: { id: dto.siteId } });
+        if (!site) {
+          throw new BadRequestException("Invalid site ID");
+        }
+        if (site.companyId !== targetCompanyId) {
+          throw new BadRequestException("Site does not belong to the active company");
+        }
+      }
+
       const deviceCode = dto.deviceCode || `DVC-${randomUUID().slice(0, 8).toUpperCase()}`;
 
       // Check uniqueness of device code

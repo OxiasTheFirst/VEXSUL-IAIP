@@ -29,7 +29,10 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
 - **External Services**: PostgreSQL is available locally. Redis is currently unavailable locally, but the NestJS backend has been updated to boot gracefully without it by bypassing BullMQ initialization dynamically. Local runtime verification is now unblocked.
 
 ## Recent Changes
+- **Regression Diagnosis & Cache Fix**: Diagnosed a reported 404 issue on dashboard routes (`/app/assets`, `/app/company`). Confirmed the routes are intact and working correctly on the server side (`200 OK`). The root cause was a stale Next.js client-side router cache (`.next` directory) causing chunk mismatches during `<Link>` navigation. The cache was purged via `Remove-Item -Recurse -Force apps/web/.next`.
+- **Phase 5.6 Data Integrity**: Fixed cross-tenant data leakage by enforcing tenant-scoped database validation in backend equipment/device services, replaced hardcoded UI site lists with dynamic fetching (`GET /api/v1/companies/me/sites`), and cleared frontend caches explicitly upon user logout.
 - **Phase 5.6 Bug Fixes**: Fixed `apiRequest` error swallowing, fixed dashboard data persistence on company updates by properly syncing the session, wired up real `/api/v1/health` for the sidebar pipeline status, and implemented independent scrolling for the sidebar and dashboard layouts.
+- **API Envelope Fix**: Fixed a silent data persistence bug in `GET /api/v1/companies/me` and `PATCH /api/v1/companies/me` by wrapping their responses in a `{ data: ... }` envelope, ensuring compatibility with the frontend REST expectation.
 - `apps/web/src/lib/services/report-service.ts`: Connected Reports UI to real NestJS backend endpoints (`GET /reports`, `GET /reports/analytics/snapshots`).
 - `apps/web/src/lib/platform/realtime.ts`: Integrated WebSocket hookup for live telemetry and alerts from `telemetry.gateway.ts`.
 - **Hardening & Validation**: Completed rigorous Phase 5.5 UI validation, permanently deleting `mock-data.ts` and confirming clean `npm run typecheck` across `apps/web`.

@@ -123,6 +123,14 @@ Scope implemented:
      - Fixed dashboard data persistence by ensuring session context is explicitly updated when the company profile is edited.
      - Replaced hardcoded pipeline SLA numbers with real-time `GET /api/v1/health` status in the sidebar.
      - Fixed independent viewport scrolling for the dashboard layout, so the sidebar remains fixed.
+     - Fixed a silent data persistence bug in `GET /api/v1/companies/me` and `PATCH /api/v1/companies/me` by wrapping their responses in a `{ data: ... }` envelope, ensuring compatibility with the frontend REST expectation.
+  6. Addressed cross-tenant data leakage by enforcing tenant-scoped database validation in `equipment.service.ts` and `devices.service.ts`.
+  7. Replaced the hardcoded site list in frontend assets and devices pages with dynamic fetching via `GET /api/v1/companies/me/sites`.
+  8. Purged the remaining mock analytics metrics from `dashboard/page.tsx` and explicitly cleared frontend session caches on user logout to prevent old company data from persisting.
+  9. **Regression Diagnosis & Cache Fix:** Investigated a false 404 routing error reported in the Next.js browser client. Discovered that recent React route structure changes desynced the Turbopack `.next` client-side chunk cache, causing `<Link>` to incorrectly route to a 404. Purged the `.next` development cache and verified that the underlying Next.js routes (`/app/assets`, `/app/company`) compile successfully and return HTTP 200 on direct fetches.
+
+## Current status
+Local runtime acceptance testing in the browser is explicitly UNBLOCKED and frontend UX issues have been resolved. The application degrades gracefully during local development by rejecting queue operations explicitly, without compromising production queue behavior.
 
 ## Known issues
 

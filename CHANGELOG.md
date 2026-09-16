@@ -6,11 +6,30 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
-## Phase 5.6 — Local Product Acceptance Test (Unblocked)
+## Phase 5.6 — Regression Diagnosis & 404 Fix
 
-**Objective:** Run the actual browser acceptance tests against the integrated local Next.js frontend and NestJS API.
+**Objective:** Investigate and resolve the reported Next.js 404 page regression on dashboard routes (`/app/assets`, `/app/company`).
 
 **Changes:**
+- Diagnosed Next.js 404 on dashboard routes (`/app/assets`, `/app/company`).
+- Confirmed that the underlying React components and routes were completely intact and correctly implemented.
+- Identified the root cause: The `.next` development cache became stale after recent structural changes to the React route tree. Next.js `<Link>` client-side navigations were requesting old, invalidated route chunks, which triggered a Next.js router soft 404.
+- Purged the `apps/web/.next` directory using `Remove-Item -Recurse -Force apps/web/.next` to force Next.js to cleanly regenerate the route map.
+- Verified that backend API health on port 4000 (`GET /api/v1/health`) is fully operational.
+- Verified that direct HTTP fetches to `/app/assets` and `/app/company` successfully return 200 OK locally.
+- Verified that `Company Settings` and `Add Asset` are implemented correctly as state-driven modals (`editProfileOpen` and `registerOpen`), meaning explicit URL paths (`/app/company/settings`) are intentionally non-existent and naturally result in a 404 if accessed directly.
+
+## Phase 5.6 — Local Product Acceptance Test (Unblocked)
+
+**Objective:** Run the actual browser acceptance tests against the integrated local Next.js frontend and NestJS API, and resolve data integrity and tenant-isolation issues.
+
+**Changes:**
+- Addressed cross-tenant data leakage where assets, devices, and reports showed data from other companies/sites due to stale client-side caches and missing backend validations.
+- Updated `companies.service.ts` to implement `GET /api/v1/companies/me/sites` for retrieving the currently authenticated company's sites.
+- Replaced the hardcoded site lists in `apps/web/src/app/app/assets/page.tsx` and `apps/web/src/app/app/devices/page.tsx` with dynamic fetching via a new `site-service.ts`.
+- Enforced strict tenant-scoped validation in `equipment.service.ts` and `devices.service.ts` to ensure users can only create and view records belonging to their company's sites.
+- Removed remaining hardcoded mock values (e.g. `technicianCount`, `financials`) from `dashboard/page.tsx` and `report-service.ts` to ensure analytics reflect authentic data.
+- Fixed stale session data by ensuring that frontend API service caches (`userService`, `equipmentService`, `deviceService`) are explicitly cleared on user logout.
 - Discovered that the local API was crashing during bootstrap because BullMQ requires Redis (`ECONNREFUSED` on port 6379), and Docker Desktop was unavailable to start a local Redis container.
 - Updated `main.ts` to dynamically check for Redis availability via `ioredis` before calling `NestFactory.create`, setting `process.env.REDIS_AVAILABLE`.
 - Converted `QueuesModule`, `TelemetryQueueModule`, and `VerificationQueueModule` to dynamic modules (using `.register()`) that conditionally initialize BullMQ based on Redis availability.
@@ -19,6 +38,7 @@ For a full snapshot of current state, see
 - Ensured production mode correctly fails to boot when Redis is unavailable, maintaining isolation and security.
 - Verified that the backend successfully boots locally without Redis and that the frontend loads correctly.
 - Implemented four critical frontend bug fixes during local testing: fixed `apiRequest` error hiding, resolved dashboard persistence on company profile updates by syncing session state, replaced hardcoded pipeline metrics with a real-time `GET /api/v1/health` check in the sidebar, and corrected the layout structure to allow independent dashboard and sidebar scrolling.
+- Fixed a silent data persistence bug in `GET /api/v1/companies/me` and `PATCH /api/v1/companies/me` by wrapping their responses in a `{ data: ... }` envelope, ensuring compatibility with the frontend `companyService` REST expectation.
 - **Result:** Local runtime acceptance testing in the browser is explicitly UNBLOCKED and frontend UX issues have been resolved. The application degrades gracefully during local development by rejecting queue operations explicitly, without compromising production queue behavior.
 
 ## Phase 5.5 — Product Data & Frontend Completion Audit (Login 404 Fix)

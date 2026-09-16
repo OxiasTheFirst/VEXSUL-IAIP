@@ -78,7 +78,7 @@ function exportDashboardSnapshot(snapshot: AnalyticsSnapshot | null) {
     ["Maintenance Due", String(snapshot.assetsUnderMaintenance)],
     ["Open Work Orders", String(snapshot.openWorkOrders)],
     ["Completed This Month", String(snapshot.completedWorkOrders)],
-    ["Technicians", String(12)],
+    ["Technicians", "N/A"], // Technicians count not stored in snapshot directly
     ["Monthly Cost (₦)", String(snapshot.monthlyCost)],
     ["Availability %", String(snapshot.uptimePercentage)],
   ];
@@ -265,22 +265,26 @@ function DesktopDashboard() {
             </div>
           </div>
           <div className="h-56 p-2 sm:h-64 sm:p-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={availabilitySeries}>
-                <defs>
-                  <linearGradient id="avail" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={chartColors.primary} stopOpacity={0.5} />
-                    <stop offset="100%" stopColor={chartColors.primary} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-                <XAxis dataKey="date" stroke="var(--muted-foreground)" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={3} />
-                <YAxis domain={[60, 100]} stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={32} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Area type="monotone" dataKey="value" stroke={chartColors.primary} strokeWidth={2} fill="url(#avail)" />
-                <Line type="monotone" dataKey="utilization" stroke={chartColors.gold} strokeWidth={2} dot={false} />
-              </AreaChart>
-            </ResponsiveContainer>
+            {availabilitySeries.length === 0 ? (
+              <div className="grid h-full place-items-center rounded-lg border border-dashed border-border text-[12px] text-muted-foreground">No data available</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={availabilitySeries}>
+                  <defs>
+                    <linearGradient id="avail" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={chartColors.primary} stopOpacity={0.5} />
+                      <stop offset="100%" stopColor={chartColors.primary} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
+                  <XAxis dataKey="date" stroke="var(--muted-foreground)" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} interval={3} />
+                  <YAxis domain={[60, 100]} stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={32} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Area type="monotone" dataKey="value" stroke={chartColors.primary} strokeWidth={2} fill="url(#avail)" />
+                  <Line type="monotone" dataKey="utilization" stroke={chartColors.gold} strokeWidth={2} dot={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -301,26 +305,30 @@ function DesktopDashboard() {
               </div>
             </div>
             <div className="h-56 sm:h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={maintenanceTrend}>
-                  <defs>
-                    <linearGradient id="planned" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={chartColors.primary} stopOpacity={0.45} />
-                      <stop offset="100%" stopColor={chartColors.primary} stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="unplanned" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={chartColors.gold} stopOpacity={0.35} />
-                      <stop offset="100%" stopColor={chartColors.gold} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-                  <XAxis dataKey="name" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                  <YAxis stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={30} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="preventive" stroke={chartColors.primary} strokeWidth={2} fill="url(#planned)" />
-                  <Area type="monotone" dataKey="corrective" stroke={chartColors.gold} strokeWidth={2} fill="url(#unplanned)" />
-                </AreaChart>
-              </ResponsiveContainer>
+              {maintenanceTrend.length === 0 ? (
+                <div className="grid h-full place-items-center rounded-lg border border-dashed border-border text-[12px] text-muted-foreground">No data available</div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={maintenanceTrend}>
+                    <defs>
+                      <linearGradient id="planned" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={chartColors.primary} stopOpacity={0.45} />
+                        <stop offset="100%" stopColor={chartColors.primary} stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="unplanned" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={chartColors.gold} stopOpacity={0.35} />
+                        <stop offset="100%" stopColor={chartColors.gold} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
+                    <XAxis dataKey="name" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                    <YAxis stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={30} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Area type="monotone" dataKey="preventive" stroke={chartColors.primary} strokeWidth={2} fill="url(#planned)" />
+                    <Area type="monotone" dataKey="corrective" stroke={chartColors.gold} strokeWidth={2} fill="url(#unplanned)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 
@@ -330,16 +338,20 @@ function DesktopDashboard() {
               <p className="text-[11px] text-muted-foreground">Fleet-wide distribution</p>
             </div>
             <div className="h-40">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={statusDistribution} dataKey="value" innerRadius={48} outerRadius={70} paddingAngle={2} stroke="none">
-                    {statusDistribution.map((_, i) => (
-                      <Cell key={i} fill={[chartColors.success, chartColors.warning, chartColors.muted][i]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={tooltipStyle} />
-                </PieChart>
-              </ResponsiveContainer>
+              {statusDistribution.length === 0 ? (
+                <div className="grid h-full place-items-center rounded-lg border border-dashed border-border text-[12px] text-muted-foreground">No data available</div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={statusDistribution} dataKey="value" innerRadius={48} outerRadius={70} paddingAngle={2} stroke="none">
+                      {statusDistribution.map((_, i) => (
+                        <Cell key={i} fill={[chartColors.success, chartColors.warning, chartColors.muted][i]} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
             <div className="mt-2 space-y-1.5">
               {statusDistribution.map((s, i) => (
@@ -532,15 +544,19 @@ function DesktopDashboard() {
               <p className="text-[11px] text-muted-foreground">Month to date · ₦ millions</p>
             </div>
             <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={costBreakdown} layout="vertical" margin={{ left: 8 }}>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" horizontal={false} />
-                  <XAxis type="number" stroke="var(--muted-foreground)" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
-                  <YAxis type="category" dataKey="name" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={72} />
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [`₦${v}`, "Spend"]} />
-                  <Bar dataKey="value" fill={chartColors.gold} radius={[0, 4, 4, 0]} maxBarSize={18} />
-                </BarChart>
-              </ResponsiveContainer>
+              {costBreakdown.length === 0 ? (
+                <div className="grid h-full place-items-center rounded-lg border border-dashed border-border text-[12px] text-muted-foreground">No data available</div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={costBreakdown} layout="vertical" margin={{ left: 8 }}>
+                    <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" horizontal={false} />
+                    <XAxis type="number" stroke="var(--muted-foreground)" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                    <YAxis type="category" dataKey="name" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={72} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [`₦${v}`, "Spend"]} />
+                    <Bar dataKey="value" fill={chartColors.gold} radius={[0, 4, 4, 0]} maxBarSize={18} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
         </div>
@@ -557,15 +573,19 @@ function DesktopDashboard() {
             </div>
           </div>
           <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={downtimeSeries}>
-                <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-                <XAxis dataKey="date" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={30} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="hours" fill={chartColors.primary} radius={[4, 4, 0, 0]} maxBarSize={40} />
-              </BarChart>
-            </ResponsiveContainer>
+            {downtimeSeries.length === 0 ? (
+              <div className="grid h-full place-items-center rounded-lg border border-dashed border-border text-[12px] text-muted-foreground">No data available</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={downtimeSeries}>
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
+                  <XAxis dataKey="date" stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <YAxis stroke="var(--muted-foreground)" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={30} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Bar dataKey="hours" fill={chartColors.primary} radius={[4, 4, 0, 0]} maxBarSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>

@@ -228,6 +228,16 @@ export class EquipmentService {
         }
       }
 
+      if (siteId) {
+        const site = await db.site.findUnique({ where: { id: siteId } });
+        if (!site) {
+          throw new BadRequestException("Invalid site ID");
+        }
+        if (site.companyId !== targetCompanyId) {
+          throw new BadRequestException("Site does not belong to the active company");
+        }
+      }
+
       // Check uniqueness of asset code
       const existing = await db.equipment.findFirst({
         where: {

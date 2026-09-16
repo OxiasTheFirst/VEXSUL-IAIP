@@ -10,12 +10,20 @@ export class CompaniesController {
   constructor(private readonly companiesService: CompaniesService) {}
 
   @Get('me')
-  findMe(@CurrentUser() user: any) {
-    return this.companiesService.findOne(user.companyId);
+  async findMe(@CurrentUser() user: any) {
+    const data = await this.companiesService.findOne(user.companyId);
+    return { data };
   }
 
   @Patch('me')
-  updateMe(@CurrentUser() user: any, @Body() updateCompanyDto: UpdateCompanyDto) {
-    return this.companiesService.update(user.companyId, updateCompanyDto);
+  async updateMe(@CurrentUser() user: any, @Body() updateCompanyDto: UpdateCompanyDto) {
+    const data = await this.companiesService.update(user.companyId, updateCompanyDto);
+    return { data };
+  }
+
+  @Get('me/sites')
+  async getMySites(@CurrentUser() user: any) {
+    const data = await this.companiesService.getSites(user.companyId);
+    return { data };
   }
 }
