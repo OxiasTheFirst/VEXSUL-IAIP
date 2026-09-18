@@ -81,18 +81,18 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
 - **Lint warnings**: Pre-existing lint warnings in the frontend remain unresolved. **Does not block.**
 
 ## Next Steps
-1. **Next Implementation Step: Phase 5.6**: Complete Local Product Acceptance Test by manually verifying frontend and API endpoints.
-2. **Phase 6B**: Provision AWS resources, configure IoT certificates, or deploy the application.
+1. **Next Implementation Step: Phase 5.6**: Investigate backend Authentication (401 Unauthorized) endpoint. This task has NOT started.
+2. **Phase 6B**: (FUTURE/DEFERRED) Provision AWS resources, configure IoT certificates, physical IoT hardware, typography changes, or deploy the application.
 
 ---
 
 ## NEXT AGENT / DEVELOPER INSTRUCTION
 
-**1. Current phase:** The repository has completed Phase 6A (Cloud Architecture & Readiness Audit) and is ready for Phase 6B (Provisioning).
-**2. Last completed task:** Made Redis/BullMQ gracefully optional during local development to unblock Phase 5.6 local tests.
-**3. What is already verified:** The NestJS backend compiles and boots locally even without Redis, Next.js frontend builds cleanly, and TypeScript checks pass completely (0 errors). Simulation service compiles successfully. `CLOUD.md` has been drafted.
-**4. What must NOT be changed:** Do NOT rewrite the Authentication architecture. Do NOT rebuild the `authStore`. Do NOT introduce a new backend framework (NestJS is authoritative). Do NOT break tenant isolation in WebSockets or API queries.
-**5. The next recommended task:** Phase 5.6 - Local Product Acceptance Test.
-**6. Files/modules likely involved:** AWS IoT configs, `.env` files, CI/CD pipelines, Dockerfiles.
-**7. Tests that must be run:** `npm run typecheck`, `npm run build`.
+**1. Current phase:** Safe Change Audit and Documentation Accuracy Correction (Checkpoint `252504e`).
+**2. Last completed task:** Corrected documentation accurately to reflect the recovery. The unwanted Analytics source modification and device-service modification were restored. The obsolete Prisma diagnostic script was intentionally deleted and committed. The application source is now back to the intended checkpoint state.
+**3. What is already verified:** VERIFIED: frontend/backend typecheck and builds previously passed; the intentional Prisma diagnostic-script deletion is committed; the unwanted source changes were restored.
+**4. What is unverified/blocked:** UNVERIFIED: successful login, protected API workflows, tenant isolation, browser acceptance, realtime WebSockets, real telemetry ingestion. (Real backend data is not currently powering all frontend screens). BLOCKED: full authenticated browser/runtime acceptance because authentication has not yet been established; browser automation also previously encountered a Playwright driver download problem. FUTURE/DEFERRED: AWS provisioning, certificates, physical IoT hardware, Phase 6, typography changes.
+**5. The next recommended task:** Investigate backend Authentication (401 Unauthorized). Note: Authentication investigation has NOT started in this task.
+**6. Files/modules likely involved:** `apps/api/src/modules/auth/`, database seed scripts.
+**7. Commands used for verification:** `git status`, `git diff --name-status`, `git diff --stat`.
 **8. Documentation that must be updated afterward:** `docs/DEVELOPMENT_STATE.md`, `CHANGELOG.md`, and this `HANDOVER.md` file.

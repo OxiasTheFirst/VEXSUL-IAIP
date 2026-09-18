@@ -9,8 +9,19 @@ before trusting it blindly, per the Continuation Rule below.
 
 ## Current phase
 
-**Phase 5.6: Local Product Acceptance Test Complete.**
-Scope implemented:
+**SOURCE RECOVERY COMPLETED (Checkpoint `252504e`).**
+A definitive system audit and documentation correction was performed to accurately reflect the system state.
+Scope audited:
+- The unwanted Analytics source modification (`apps/web/src/app/app/analytics/page.tsx`) was restored.
+- The unwanted device-service modification (`apps/web/src/lib/services/device-service.ts`) was restored.
+- The obsolete Prisma diagnostic script (`apps/api/test-prisma.ts`) was intentionally deleted and committed.
+- The application source is now back to the intended checkpoint state (the documentation files remain modified for this handover).
+
+**Verification Status:**
+- **VERIFIED:** frontend/backend typecheck and builds previously passed; the intentional Prisma diagnostic-script deletion is committed; the unwanted source changes were restored.
+- **UNVERIFIED:** successful login, protected API workflows, tenant isolation, browser acceptance, realtime WebSockets, real telemetry ingestion. (Real backend data is not currently powering all frontend screens).
+- **BLOCKED:** full authenticated browser/runtime acceptance because authentication has not yet been established; browser automation also previously encountered a Playwright driver download problem.
+- **FUTURE/DEFERRED:** AWS provisioning, certificates, physical IoT hardware, Phase 6, typography changes.
 - **Core Platform & Industrial Assets Database Schema (`packages/database/prisma/schema.prisma`)**:
   - Core Platform models: `companies`, `sites`, `roles`, `permissions`, `role_permissions`, `users`
   - Industrial Assets models: `equipment_categories`, `equipment`, `equipment_passports`, `device_types`, `devices`, `telemetry`, `sensor_readings`
@@ -130,7 +141,8 @@ Scope implemented:
   9. **Regression Diagnosis & Cache Fix:** Investigated a false 404 routing error reported in the Next.js browser client. Discovered that recent React route structure changes desynced the Turbopack `.next` client-side chunk cache, causing `<Link>` to incorrectly route to a 404. Purged the `.next` development cache and verified that the underlying Next.js routes (`/app/assets`, `/app/company`) compile successfully and return HTTP 200 on direct fetches.
 
 ## Current status
-Local runtime acceptance testing in the browser is explicitly UNBLOCKED and frontend UX issues have been resolved. The application degrades gracefully during local development by rejecting queue operations explicitly, without compromising production queue behavior.
+Full authenticated browser/runtime acceptance is BLOCKED because authentication has not yet been established. The attempted test credentials returned HTTP 401 Unauthorized. (Note: browser automation also previously encountered a Playwright driver download problem).
+The application source is now back to the intended checkpoint state.
 
 ## Known issues
 
@@ -156,8 +168,8 @@ Local runtime acceptance testing in the browser is explicitly UNBLOCKED and fron
 
 ## Next step
 
-1. **Phase 5.6 (Local Product Acceptance Test)**: Complete manual browser verification.
-2. **Phase 6B (Provisioning and Deployment)**: Proceed with deploying the real PostgreSQL instance and running Prisma migrations. Following that, AWS IoT Config and other infrastructure outlined in `CLOUD.md`.
+1. **Investigate Authentication**: The login endpoint currently returns a 401 Unauthorized when tested. Authentication remains unresolved/unverified. This investigation has NOT started in this task.
+2. **Phase 5.6 (Local Product Acceptance Test)**: Resume acceptance testing only after authentication is resolved. (AWS provisioning, certificates, physical IoT hardware, Phase 6, and typography changes are FUTURE/DEFERRED).
 
 ## AI Handover Protocol — read this every time
 

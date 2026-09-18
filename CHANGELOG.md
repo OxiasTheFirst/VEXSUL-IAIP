@@ -6,6 +6,23 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 5.6 — Safe Change Audit and Recovery
+
+**Objective:** Audit the recent diagnostic changes to ensure no functional UI was accidentally destroyed before the backend API is ready to serve real data.
+
+**Changes:**
+- Discovered that removing frontend mock data fallbacks completely broke the UI rendering for `/app/analytics` and `/app/devices` because the backend authentication (`POST /api/v1/auth/login`) is failing with 401 Unauthorized when tested. Authentication remains unresolved/unverified.
+- The unwanted Analytics source modification was restored (`apps/web/src/app/app/analytics/page.tsx`).
+- The unwanted device-service modification was restored (`apps/web/src/lib/services/device-service.ts`).
+- The obsolete Prisma diagnostic script (`apps/api/test-prisma.ts`) was intentionally deleted and committed.
+- The application source is now back to the intended checkpoint state (`252504e chore: remove obsolete prisma diagnostic script`). The three documentation files remain modified for this handover.
+
+**Verification Status:**
+- **VERIFIED:** frontend/backend typecheck and builds previously passed; the intentional Prisma diagnostic-script deletion is committed; the unwanted source changes were restored.
+- **UNVERIFIED:** successful login, protected API workflows, tenant isolation, browser acceptance, realtime WebSockets, real telemetry ingestion. (Real backend data is not currently powering all frontend screens).
+- **BLOCKED:** full authenticated browser/runtime acceptance because authentication has not yet been established; browser automation also previously encountered a Playwright driver download problem.
+- **FUTURE/DEFERRED:** AWS provisioning, certificates, physical IoT hardware, Phase 6, typography changes.
+
 ## Phase 5.6 — Regression Diagnosis & 404 Fix
 
 **Objective:** Investigate and resolve the reported Next.js 404 page regression on dashboard routes (`/app/assets`, `/app/company`).
