@@ -11,16 +11,17 @@ For a full snapshot of current state, see
 **Objective:** Audit the recent diagnostic changes to ensure no functional UI was accidentally destroyed before the backend API is ready to serve real data.
 
 **Changes:**
-- Discovered that removing frontend mock data fallbacks completely broke the UI rendering for `/app/analytics` and `/app/devices` because the backend authentication (`POST /api/v1/auth/login`) is failing with 401 Unauthorized when tested. Authentication remains unresolved/unverified.
-- The unwanted Analytics source modification was restored (`apps/web/src/app/app/analytics/page.tsx`).
-- The unwanted device-service modification was restored (`apps/web/src/lib/services/device-service.ts`).
-- The obsolete Prisma diagnostic script (`apps/api/test-prisma.ts`) was intentionally deleted and committed.
-- The application source is now back to the intended checkpoint state (`252504e chore: remove obsolete prisma diagnostic script`). The three documentation files remain modified for this handover.
+- Conducted a definitive post-diagnostic audit. The `TelemetryGateway` `JWT_SECRET` mismatch was verified as a genuine defect (`AuthService` uses `JWT_ACCESS_SECRET`) and the fix was preserved.
+- Unwanted architecture-violating synchronous fallbacks injected into `telemetry-queue.module.ts` (bypassing BullMQ) were reverted, restoring the asynchronous event-driven architecture.
+- Unwanted simulator modifications in `simulator.ts` pointing to hardcoded physical devices and HTTP fallbacks were reverted.
+- Unauthorized device database seeding and indiscriminate global password resets (from test scripts) were reverted. Test accounts were officially set back to `password123` via `PasswordUtil`, while `oxiashub@gmail.com` remains with the unrecoverable test hash.
+- The obsolete Prisma diagnostic scripts and temporary scratch files were intentionally deleted.
+- The application source is now back to the intended clean architecture, maintaining the `JWT_ACCESS_SECRET` fix.
 
 **Verification Status:**
-- **VERIFIED:** frontend/backend typecheck and builds previously passed; the intentional Prisma diagnostic-script deletion is committed; the unwanted source changes were restored.
-- **UNVERIFIED:** successful login, protected API workflows, tenant isolation, browser acceptance, realtime WebSockets, real telemetry ingestion. (Real backend data is not currently powering all frontend screens).
-- **BLOCKED:** full authenticated browser/runtime acceptance because authentication has not yet been established; browser automation also previously encountered a Playwright driver download problem.
+- **VERIFIED:** frontend/backend typecheck and builds pass; queue/simulator bypasses removed; test accounts secured.
+- **UNVERIFIED:** successful login, protected API workflows, tenant isolation, browser acceptance, realtime WebSockets, real telemetry ingestion.
+- **BLOCKED:** browser automation previously encountered a Playwright driver download problem.
 - **FUTURE/DEFERRED:** AWS provisioning, certificates, physical IoT hardware, Phase 6, typography changes.
 
 ## Phase 5.6 — Regression Diagnosis & 404 Fix

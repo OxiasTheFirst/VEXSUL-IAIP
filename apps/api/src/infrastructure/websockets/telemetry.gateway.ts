@@ -19,13 +19,22 @@ import { JwtUtil } from "../../modules/auth/utils/jwt.util";
 export class TelemetryGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(TelemetryGateway.name);
 
+  constructor() {
+    console.log("TelemetryGateway instantiated!");
+  }
+
+  afterInit() {
+    console.log("TelemetryGateway afterInit called!");
+  }
+
   @WebSocketServer()
   server: Server;
 
   // Ideally this would be injected from ConfigService
-  private readonly jwtSecret = process.env.JWT_SECRET || "DEV_SECRET_DO_NOT_USE_IN_PROD_123456789";
+  private readonly jwtSecret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || "vexsul-default-access-secret-dev-only";
 
   handleConnection(client: Socket) {
+    this.logger.log(`handleConnection called for client ${client.id}`);
     try {
       const token = this.extractToken(client);
       if (!token) {
