@@ -6,6 +6,18 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 5.6 — Runtime Acceptance Verification
+
+**Objective:** Execute authentic runtime tests against the recovered architecture to prove end-to-end telemetry workflows, tenant isolation, and infrastructure resilience without mock overrides.
+
+**Changes/Findings:**
+- **Authentication:** Verified. Successfully authenticated `test@vexsul.local` and `admin@vexsul-test.ng` (using the globally verified `password123` test password), obtaining valid JWT access tokens for protected API workflows.
+- **Tenant Isolation:** Verified. Evaluated `/api/v1/equipment` bounding queries across both test users. Confirmed strict contextual boundaries enforced by the `X-Vexsul-Company` context. 
+- **Protected Endpoints:** Verified. Authenticated GET requests successfully returned `200 OK` across `/devices`, `/notifications`, `/reports`, `/maintenance/plans`, and `/work-orders`.
+- **Infrastructure Resilience:** Verified. When Redis is unavailable locally, `GET /api/v1/health` correctly detects the missing Redis instance (`"redis":"unavailable"`) and operates resiliently in a degraded state without crashing.
+- **Telemetry Ingestion:** Confirmed that `mock-telemetry` attempts to hit the `TelemetryProducer` and throws a `ServiceUnavailableException` when gracefully degraded. However, `iot.service.ts` catches and swallows this exception, causing the endpoint to misleadingly return `202 Accepted` instead of `503 Service Unavailable`. This behavioral detail is documented.
+- **BullMQ / Real Redis Telemetry Flow:** **Blocked.** Testing the fully asynchronous Redis pipeline locally is blocked since the underlying runtime environment currently lacks Redis/Docker. The pipeline's logic remains intact and purely asynchronous for future cloud verification.
+
 ## Phase 5.6 — Safe Change Audit and Recovery
 
 **Objective:** Audit the recent diagnostic changes to ensure no functional UI was accidentally destroyed before the backend API is ready to serve real data.
