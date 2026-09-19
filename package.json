@@ -20,5 +20,8 @@
     "lint": "npm run lint --workspace=apps/web",
     "typecheck": "npm run typecheck --workspace=apps/web",
     "test": "echo \"No automated tests yet — see .claude/agents/testing-agent.md and docs/migration/MIGRATION_PROGRESS.md\" && exit 0"
+  },
+  "devDependencies": {
+    "redis-memory-server": "^0.17.1"
   }
 }
