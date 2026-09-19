@@ -79,35 +79,32 @@ export class IotService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async processMessage(topic: string, payload: Buffer) {
-    // Expected topic: vexsul/{environment}/{companyCode}/{siteCode}/{deviceCode}/{domain}/{action}
-    const parts = topic.split("/");
-    if (parts.length < 6 || parts[0] !== "vexsul" || parts[5] !== "telemetry") {
-      this.logger.debug(`Ignoring message from unmatched topic: ${topic}`);
-      return;
-    }
-
-    const environment = parts[1];
-    const companyCode = parts[2];
-    const siteCode = parts[3];
-    const deviceCode = parts[4];
-
-    const data = JSON.parse(payload.toString());
-
-    await this.telemetryProducer.enqueueTelemetryJob({
-      topicContext: {
-        environment,
-        companyCode,
-        siteCode,
-        deviceCode,
-      },
-      payload: data,
-    });
-  }
-
   private async handleMessage(topic: string, payload: Buffer) {
     try {
-      await this.processMessage(topic, payload);
+      // Expected topic: vexsul/{environment}/{companyCode}/{siteCode}/{deviceCode}/{domain}/{action}
+      const parts = topic.split("/");
+      if (parts.length < 6 || parts[0] !== "vexsul" || parts[5] !== "telemetry") {
+        this.logger.debug(`Ignoring message from unmatched topic: ${topic}`);
+        return;
+      }
+
+      const environment = parts[1];
+      const companyCode = parts[2];
+      const siteCode = parts[3];
+      const deviceCode = parts[4];
+
+      const data = JSON.parse(payload.toString());
+
+      await this.telemetryProducer.enqueueTelemetryJob({
+        topicContext: {
+          environment,
+          companyCode,
+          siteCode,
+          deviceCode,
+        },
+        payload: data,
+      });
+      
     } catch (error) {
       this.logger.error(`Failed to process message from topic ${topic}`, error);
     }
@@ -118,7 +115,7 @@ export class IotService implements OnModuleInit, OnModuleDestroy {
       throw new Error('simulateMessage cannot be called in production');
     }
     const buffer = Buffer.from(JSON.stringify(payload));
-    await this.processMessage(topic, buffer);
+    await this.handleMessage(topic, buffer);
   }
 
 
