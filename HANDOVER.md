@@ -23,10 +23,10 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
   - Phase 3.6: Backend Framework Decision (NestJS selected)
   - Phase 4: Backend Implementation (Auth, Assets, Maintenance, Telemetry, Reports, Simulation)
   - Phase 5: Frontend Integration (Mock Data Purge, Reports/Analytics UI, WebSocket Telemetry)
-- **Current phase**: Phase 5.6 Local Product Acceptance Test completed. Frontend integrates dynamically with user, company, dashboard, and notification endpoints, and the API successfully boots locally.
-- **In-progress work**: None. The codebase is strictly verified against its current baseline.
+- **Current phase**: Phase 5.6.1 Real Redis/BullMQ Runtime Acceptance (BLOCKED). Frontend integrates dynamically with user, company, dashboard, and notification endpoints, and the API successfully boots locally in degraded mode, but real asynchronous telemetry cannot be tested yet.
+- **In-progress work**: None. The codebase is verified against its current degraded baseline, but real runtime telemetry processing remains blocked.
 - **Remaining phases**: Phase 6 (Cloud Infrastructure & Deployment).
-- **External Services**: PostgreSQL is available locally. Redis is currently unavailable locally, but the NestJS backend has been updated to boot gracefully without it by bypassing BullMQ initialization dynamically. Local runtime verification is now unblocked.
+- **External Services**: PostgreSQL is available locally. Redis is currently unavailable locally (localhost:6379 is closed, Docker is not installed). The NestJS backend boots gracefully without it by bypassing BullMQ initialization dynamically, but **Real Redis/BullMQ runtime acceptance is currently BLOCKED**.
 
 ## Recent Changes
 - **Regression Diagnosis & Cache Fix**: Diagnosed a reported 404 issue on dashboard routes (`/app/assets`, `/app/company`). Confirmed the routes are intact and working correctly on the server side (`200 OK`). The root cause was a stale Next.js client-side router cache (`.next` directory) causing chunk mismatches during `<Link>` navigation. The cache was purged via `Remove-Item -Recurse -Force apps/web/.next`.
@@ -81,17 +81,17 @@ VEXSUL is an Industrial Asset Intelligence Platform (IAIP). The platform manages
 - **Lint warnings**: Pre-existing lint warnings in the frontend remain unresolved. **Does not block.**
 
 ## Next Steps
-1. **Next Implementation Step: Phase 6B**: (FUTURE/DEFERRED) Provision AWS resources, configure IoT certificates, physical IoT hardware, typography changes, or deploy the application.
+1. **Next Implementation Step: Phase 5.6.1 continuation**: Provide a safe real local Redis runtime, then rerun the end-to-end BullMQ acceptance test. Do NOT begin AWS IoT or Phase 6B yet. Do not recommend architectural changes (no sync fallbacks, no Postgres BullMQ).
 
 ---
 
 ## NEXT AGENT / DEVELOPER INSTRUCTION
 
-**1. Current phase:** Phase 5.6 Local Product Acceptance Test Completed.
-**2. Last completed task:** Executed authentic runtime verification. Proved the existing telemetry architecture operates safely in degraded mode without Redis. Verified successful authentication and strict multi-tenant isolation via the `X-Vexsul-Company` context. 
-**3. What is already verified:** VERIFIED: frontend/backend typecheck and builds previously passed; authentic login and protected API workflows (tenant isolation enforced); graceful API degradation when local Redis is unavailable.
-**4. What is unverified/blocked:** BLOCKED: Real Redis telemetry ingestion is blocked by missing local infrastructure; browser automation encountered Playwright driver download problems. FUTURE/DEFERRED: AWS provisioning, certificates, physical IoT hardware, Phase 6, typography changes.
-**5. The next recommended task:** Phase 5.6 local runtime verification is complete. Proceed to Phase 6B (Cloud Infrastructure & Deployment) when authorized.
+**1. Current phase:** Phase 5.6.1 Real Redis/BullMQ Runtime Acceptance (BLOCKED).
+**2. Last completed task:** Audited the BullMQ architecture. Verified that the source code correctly implements the asynchronous telemetry flow (Producer -> Queue -> Redis -> Consumer -> Prisma -> Socket.IO) without synchronous fallbacks. However, real runtime verification is BLOCKED because Redis is unavailable locally.
+**3. What is already verified:** VERIFIED: BullMQ architecture exists in source; telemetry producer uses the BullMQ queue; no synchronous producer -> consumer fallback exists; telemetry consumer, persistence, alert processing, Socket.IO emission, and tenant routing logic exists in source. API/web builds pass. API degraded mode without Redis boots successfully.
+**4. What is unverified/blocked:** BLOCKED: real Redis connection, real BullMQ job enqueue, Redis job storage, real BullMQ worker processing, telemetry persistence through the real queue, real alert pipeline, real Socket.IO event delivery through the worker, and end-to-end tenant isolation runtime testing. FUTURE/DEFERRED: AWS provisioning, certificates, physical IoT hardware, Phase 6.
+**5. The next recommended task:** Phase 5.6.1 continuation — provide a safe real local Redis runtime, then rerun the end-to-end BullMQ acceptance test.
 **6. Files/modules likely involved:** `apps/api/src/modules/auth/`, database seed scripts.
 **7. Commands used for verification:** `git status`, `git diff --name-status`, `git diff --stat`.
 **8. Documentation that must be updated afterward:** `docs/DEVELOPMENT_STATE.md`, `CHANGELOG.md`, and this `HANDOVER.md` file.

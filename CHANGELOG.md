@@ -6,9 +6,19 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
-## Phase 5.6 — Runtime Acceptance Verification
+## Phase 5.6.1 — Real Redis/BullMQ Runtime Acceptance (BLOCKED)
 
-**Objective:** Execute authentic runtime tests against the recovered architecture to prove end-to-end telemetry workflows, tenant isolation, and infrastructure resilience without mock overrides.
+**Objective:** Execute authentic runtime tests against the recovered architecture to prove end-to-end telemetry workflows through BullMQ, Redis, tenant isolation, and persistence.
+
+**Changes/Findings:**
+- **Source Architecture Verification:** Verified. BullMQ architecture, telemetry producer, telemetry consumer, telemetry persistence logic, alert processing logic, Socket.IO emission, and tenant/company routing all exist correctly in source. No synchronous producer -> consumer fallback exists. API and Web builds pass.
+- **Real BullMQ/Redis Flow:** **BLOCKED.** Localhost:6379 is unavailable, Docker is not installed, and no safe local Redis instance is available.
+- **Unverified Runtime Components:** Because Redis is missing, we cannot verify real Redis connections, real BullMQ job enqueue, Redis job storage, real BullMQ worker processing, telemetry persistence through the real queue, real alert pipelines, real Socket.IO event delivery through the worker, or end-to-end tenant isolation in the queue.
+- **Next Task:** Phase 5.6.1 continuation — provide a safe real local Redis runtime, then rerun the end-to-end BullMQ acceptance test. Do NOT begin AWS IoT or Phase 6B yet. Do NOT recommend architectural changes.
+
+## Phase 5.6 — Authenticated Degraded-Mode Verification
+
+**Objective:** Execute authentic runtime tests against the recovered architecture to prove API workflows, tenant isolation, and infrastructure resilience without mock overrides.
 
 **Changes/Findings:**
 - **Authentication:** Verified. Successfully authenticated `test@vexsul.local` and `admin@vexsul-test.ng` (using the globally verified `password123` test password), obtaining valid JWT access tokens for protected API workflows.
@@ -16,7 +26,6 @@ For a full snapshot of current state, see
 - **Protected Endpoints:** Verified. Authenticated GET requests successfully returned `200 OK` across `/devices`, `/notifications`, `/reports`, `/maintenance/plans`, and `/work-orders`.
 - **Infrastructure Resilience:** Verified. When Redis is unavailable locally, `GET /api/v1/health` correctly detects the missing Redis instance (`"redis":"unavailable"`) and operates resiliently in a degraded state without crashing.
 - **Telemetry Ingestion:** Confirmed that `mock-telemetry` attempts to hit the `TelemetryProducer` and throws a `ServiceUnavailableException` when gracefully degraded. However, `iot.service.ts` catches and swallows this exception, causing the endpoint to misleadingly return `202 Accepted` instead of `503 Service Unavailable`. This behavioral detail is documented.
-- **BullMQ / Real Redis Telemetry Flow:** **Blocked.** Testing the fully asynchronous Redis pipeline locally is blocked since the underlying runtime environment currently lacks Redis/Docker. The pipeline's logic remains intact and purely asynchronous for future cloud verification.
 
 ## Phase 5.6 — Safe Change Audit and Recovery
 
@@ -69,7 +78,7 @@ For a full snapshot of current state, see
 - Verified that the backend successfully boots locally without Redis and that the frontend loads correctly.
 - Implemented four critical frontend bug fixes during local testing: fixed `apiRequest` error hiding, resolved dashboard persistence on company profile updates by syncing session state, replaced hardcoded pipeline metrics with a real-time `GET /api/v1/health` check in the sidebar, and corrected the layout structure to allow independent dashboard and sidebar scrolling.
 - Fixed a silent data persistence bug in `GET /api/v1/companies/me` and `PATCH /api/v1/companies/me` by wrapping their responses in a `{ data: ... }` envelope, ensuring compatibility with the frontend `companyService` REST expectation.
-- **Result:** Local runtime acceptance testing in the browser is explicitly UNBLOCKED and frontend UX issues have been resolved. The application degrades gracefully during local development by rejecting queue operations explicitly, without compromising production queue behavior.
+- **Result:** Local runtime testing of degraded API behavior is explicitly UNBLOCKED and frontend UX issues have been resolved. The application degrades gracefully during local development by rejecting queue operations explicitly. However, **Real Redis/BullMQ Runtime Acceptance remains BLOCKED** pending local Redis infrastructure.
 
 ## Phase 5.5 — Product Data & Frontend Completion Audit (Login 404 Fix)
 

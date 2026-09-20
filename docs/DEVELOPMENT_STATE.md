@@ -20,8 +20,8 @@ Scope audited and recovered:
 
 **Verification Status:**
 - **VERIFIED:** frontend/backend typecheck and builds pass; queue/simulator bypasses removed; test accounts secured.
-- **VERIFIED:** successful login, protected API workflows, tenant isolation, API infrastructure resilience in degraded state.
-- **BLOCKED:** browser automation previously encountered a Playwright driver download problem; Real Redis telemetry ingestion is blocked by missing local infrastructure.
+- **VERIFIED:** successful login, protected API workflows, tenant isolation, API infrastructure resilience in degraded state. BullMQ architecture, consumer/producer source code logic, and telemetry persistence logic exist correctly in source without synchronous fallbacks.
+- **BLOCKED:** Phase 5.6.1 (Real Redis/BullMQ Runtime Acceptance) is BLOCKED. Localhost:6379 is unavailable, Docker is not installed, and no safe local Redis instance is available. Real runtime BullMQ processing cannot be verified. Browser automation also previously encountered a Playwright driver download problem.
 - **FUTURE/DEFERRED:** AWS provisioning, certificates, physical IoT hardware, Phase 6, typography changes.
 - **Core Platform & Industrial Assets Database Schema (`packages/database/prisma/schema.prisma`)**:
   - Core Platform models: `companies`, `sites`, `roles`, `permissions`, `role_permissions`, `users`
@@ -142,8 +142,9 @@ Scope audited and recovered:
   9. **Regression Diagnosis & Cache Fix:** Investigated a false 404 routing error reported in the Next.js browser client. Discovered that recent React route structure changes desynced the Turbopack `.next` client-side chunk cache, causing `<Link>` to incorrectly route to a 404. Purged the `.next` development cache and verified that the underlying Next.js routes (`/app/assets`, `/app/company`) compile successfully and return HTTP 200 on direct fetches.
 
 ## Current status
-Full authenticated runtime acceptance verification has been completed. The previous backend JWT defect is resolved. Test accounts successfully obtained valid JWT access tokens and executed protected workflows across multiple endpoints. The application gracefully degrades without local Redis infrastructure. Real Redis telemetry flow testing is blocked locally.
-The application source is clean, isolated, and strictly asynchronous.
+Phase 5.6 authenticated runtime verification of degraded API behavior is complete. However, Phase 5.6.1 Real Redis/BullMQ Runtime Acceptance is **BLOCKED**. 
+
+The source codebase is cleanly verified to contain strictly asynchronous BullMQ telemetry flows (Producer -> Queue -> Redis -> Consumer -> Prisma -> Socket.IO) with no sync fallbacks. However, real runtime verification (real Redis connections, job enqueuing, worker processing, actual telemetry persistence through the queue, alert pipeline, and end-to-end Socket.IO isolation via the worker) cannot proceed because Redis is unavailable locally.
 
 ## Known issues
 
@@ -169,7 +170,7 @@ The application source is clean, isolated, and strictly asynchronous.
 
 ## Next step
 
-1. **Complete Phase 5.6 Local Product Acceptance Test**: The Runtime Acceptance verification is complete and documented. The codebase is fully verified for its current intended baseline.
+1. **Phase 5.6.1 continuation**: Provide a safe real local Redis runtime, then rerun the end-to-end BullMQ acceptance test. Do NOT begin AWS IoT or Phase 6B yet. Do NOT recommend architectural changes like synchronous fallback or PostgreSQL queues.
 2. **Phase 6B (Cloud Infrastructure & Deployment)**: AWS provisioning, certificates, physical IoT hardware, Phase 6, and typography changes are FUTURE/DEFERRED.
 
 ## AI Handover Protocol — read this every time
