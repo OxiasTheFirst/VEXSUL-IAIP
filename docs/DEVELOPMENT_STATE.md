@@ -142,9 +142,14 @@ Scope audited and recovered:
   9. **Regression Diagnosis & Cache Fix:** Investigated a false 404 routing error reported in the Next.js browser client. Discovered that recent React route structure changes desynced the Turbopack `.next` client-side chunk cache, causing `<Link>` to incorrectly route to a 404. Purged the `.next` development cache and verified that the underlying Next.js routes (`/app/assets`, `/app/company`) compile successfully and return HTTP 200 on direct fetches.
 
 ## Current status
-Phase 5.6 authenticated runtime verification of degraded API behavior is complete. However, Phase 5.6.1 Real Redis/BullMQ Runtime Acceptance is **BLOCKED**. 
+Phase 5.6.1 Real Redis/BullMQ Runtime Acceptance is **COMPLETED**.
 
-The source codebase is cleanly verified to contain strictly asynchronous BullMQ telemetry flows (Producer -> Queue -> Redis -> Consumer -> Prisma -> Socket.IO) with no sync fallbacks. However, real runtime verification (real Redis connections, job enqueuing, worker processing, actual telemetry persistence through the queue, alert pipeline, and end-to-end Socket.IO isolation via the worker) cannot proceed because Redis is unavailable locally.
+The source codebase was verified to contain strictly asynchronous BullMQ telemetry flows (Producer -> Queue -> Redis -> Consumer -> Prisma -> Socket.IO) with no sync fallbacks. The API was connected to a real hosted Redis instance, and we successfully tested the complete ingestion pipeline:
+1. `TelemetryProducer` successfully enqueued a job into BullMQ backed by the real Redis instance.
+2. `TelemetryConsumer` picked up the job, parsed the telemetry payload, validated the device context in PostgreSQL, persisted the metrics via Prisma transaction, and generated an alert for an 85.5C temperature breach.
+3. The WebSocket `TelemetryGateway` successfully dispatched the `vexsul/telemetry` and `vexsul/alert` messages to the isolated tenant room.
+
+This unblocks Phase 6 (Cloud Infrastructure & Deployment).
 
 ## Known issues
 

@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import * as dotenv from "dotenv";
+dotenv.config();
 import { NestFactory } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { AppModule } from "./app.module";
@@ -8,6 +10,7 @@ import { default as Redis } from "ioredis";
 async function bootstrap() {
   const redisPort = parseInt(process.env.REDIS_PORT ?? "6379", 10);
   const redisHost = process.env.REDIS_HOST ?? "localhost";
+  const redisPassword = process.env.REDIS_PASSWORD;
   const isProd = process.env.NODE_ENV === "production";
 
   let redisAvailable = false;
@@ -15,6 +18,7 @@ async function bootstrap() {
     const redis = new Redis({
       host: redisHost,
       port: redisPort,
+      password: redisPassword,
       maxRetriesPerRequest: 0,
       connectTimeout: 2000,
       retryStrategy: () => null, // Do not retry

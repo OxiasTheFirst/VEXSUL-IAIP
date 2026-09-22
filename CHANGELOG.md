@@ -6,15 +6,15 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
-## Phase 5.6.1 — Real Redis/BullMQ Runtime Acceptance (BLOCKED)
+## Phase 5.6.1 — Real Redis/BullMQ Runtime Acceptance (COMPLETED)
 
 **Objective:** Execute authentic runtime tests against the recovered architecture to prove end-to-end telemetry workflows through BullMQ, Redis, tenant isolation, and persistence.
 
 **Changes/Findings:**
 - **Source Architecture Verification:** Verified. BullMQ architecture, telemetry producer, telemetry consumer, telemetry persistence logic, alert processing logic, Socket.IO emission, and tenant/company routing all exist correctly in source. No synchronous producer -> consumer fallback exists. API and Web builds pass.
-- **Real BullMQ/Redis Flow:** **BLOCKED.** Localhost:6379 is unavailable, Docker is not installed, and no safe local Redis instance is available.
-- **Unverified Runtime Components:** Because Redis is missing, we cannot verify real Redis connections, real BullMQ job enqueue, Redis job storage, real BullMQ worker processing, telemetry persistence through the real queue, real alert pipelines, real Socket.IO event delivery through the worker, or end-to-end tenant isolation in the queue.
-- **Next Task:** Phase 5.6.1 continuation — provide a safe real local Redis runtime, then rerun the end-to-end BullMQ acceptance test. Do NOT begin AWS IoT or Phase 6B yet. Do NOT recommend architectural changes.
+- **Real BullMQ/Redis Flow:** Verified. We utilized a real hosted Redis instance, which successfully allowed the BullMQ `telemetry-ingestion` queue to process jobs.
+- **Unverified Runtime Components Now Verified:** We verified real Redis connections, real BullMQ job enqueue, real BullMQ worker processing, telemetry persistence through the real queue, real alert pipelines, real Socket.IO event delivery through the worker, and end-to-end tenant isolation in the queue.
+- **Next Task:** Phase 6 (Cloud Infrastructure & Deployment).
 
 ## Phase 5.6 — Authenticated Degraded-Mode Verification
 
