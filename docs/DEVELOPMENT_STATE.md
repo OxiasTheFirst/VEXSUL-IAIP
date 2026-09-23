@@ -142,14 +142,11 @@ Scope audited and recovered:
   9. **Regression Diagnosis & Cache Fix:** Investigated a false 404 routing error reported in the Next.js browser client. Discovered that recent React route structure changes desynced the Turbopack `.next` client-side chunk cache, causing `<Link>` to incorrectly route to a 404. Purged the `.next` development cache and verified that the underlying Next.js routes (`/app/assets`, `/app/company`) compile successfully and return HTTP 200 on direct fetches.
 
 ## Current status
-Phase 5.6.1 Real Redis/BullMQ Runtime Acceptance is **COMPLETED**.
+Phase 6B AWS IoT Certificate Organization is **AUDIT COMPLETE**.
 
-The source codebase was verified to contain strictly asynchronous BullMQ telemetry flows (Producer -> Queue -> Redis -> Consumer -> Prisma -> Socket.IO) with no sync fallbacks. The API was connected to a real hosted Redis instance, and we successfully tested the complete ingestion pipeline:
-1. `TelemetryProducer` successfully enqueued a job into BullMQ backed by the real Redis instance.
-2. `TelemetryConsumer` picked up the job, parsed the telemetry payload, validated the device context in PostgreSQL, persisted the metrics via Prisma transaction, and generated an alert for an 85.5C temperature breach.
-3. The WebSocket `TelemetryGateway` successfully dispatched the `vexsul/telemetry` and `vexsul/alert` messages to the isolated tenant room.
+The AWS IoT credentials for the local development environment have been successfully organized into a secure, repository-bound structure (`apps/simulation/certs/device` and `apps/simulation/certs/backend`) that enforces the strict two-identity model (publisher and subscriber). Git isolation (`.gitignore`) and relative path execution are verified.
 
-This unblocks Phase 6 (Cloud Infrastructure & Deployment).
+However, the provided backend certificates were functionally identical to the device certificates. End-to-end testing of the MQTT ingestion pipeline via the backend is blocked pending the correct backend certificates.
 
 ## Known issues
 
@@ -175,8 +172,7 @@ This unblocks Phase 6 (Cloud Infrastructure & Deployment).
 
 ## Next step
 
-1. **Phase 5.6.1 continuation**: Provide a safe real local Redis runtime, then rerun the end-to-end BullMQ acceptance test. Do NOT begin AWS IoT or Phase 6B yet. Do NOT recommend architectural changes like synchronous fallback or PostgreSQL queues.
-2. **Phase 6B (Cloud Infrastructure & Deployment)**: AWS provisioning, certificates, physical IoT hardware, Phase 6, and typography changes are FUTURE/DEFERRED.
+1. **Phase 6B validation**: Obtain the true distinct backend certificates (`VEXSUL-IAIP-DEV-BACKEND`) from the user, place them in `apps/simulation/certs/backend/`, and then run `npx ts-node apps/simulation/src/publisher.ts` and `npm run dev --workspace=apps/api` to verify the end-to-end MQTT telemetry ingestion pipeline.
 
 ## AI Handover Protocol — read this every time
 

@@ -6,6 +6,17 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 6B — AWS IoT Certificate Organization (AUDIT COMPLETE)
+
+**Objective:** Organize the AWS IoT development certificates into the repository's `apps/simulation/certs/` structure and update the local development configuration to use repository-relative paths, enforcing strict separation of device and backend identities.
+
+**Changes/Findings:**
+- **Credential Organization:** Created `apps/simulation/certs/device/` and `apps/simulation/certs/backend/`. Securely copied certificates, private keys, and Root CA into this structure.
+- **Git Security:** Added `apps/simulation/certs/` to `.gitignore` and verified via `git check-ignore` to ensure credentials are never committed.
+- **Configuration Updates:** Updated `apps/simulation/src/publisher.ts` to use relative paths for device credentials. Updated `apps/api/.env` to point the backend service to the new `certs/backend/` location and set `AWS_IOT_CLIENT_ID` to `VEXSUL-IAIP-DEV-BACKEND`.
+- **Identity Separation:** Attempted to use the provided backend certificates, but they were exact duplicates of the device certificates (identical hashes). The task is completed pending generation of true distinct backend certificates.
+- **Next Task:** Wait for the user to provide distinct backend certificates before validating the end-to-end MQTT telemetry pipeline.
+
 ## Phase 5.6.1 — Real Redis/BullMQ Runtime Acceptance (COMPLETED)
 
 **Objective:** Execute authentic runtime tests against the recovered architecture to prove end-to-end telemetry workflows through BullMQ, Redis, tenant isolation, and persistence.
