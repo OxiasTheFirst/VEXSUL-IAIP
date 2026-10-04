@@ -1,30 +1,48 @@
-# VEXSUL IAIP — PHASE 6B CERTIFICATE ORGANIZATION
+# VEXSUL IAIP — PHASE 6D.4.1 AWS PREFLIGHT
 
-### IMPLEMENTED
-- Created local credential repository structure at `apps/simulation/certs/device` and `apps/simulation/certs/backend`.
-- Securely copied the provided certificates and private keys from the `vexsul-iot-cert` and `vexsul-iot-cert-backend` external directories into the internal structure.
-- Updated `.gitignore` to explicitly ignore the `apps/simulation/certs/` path.
-- Updated `apps/simulation/src/publisher.ts` to construct certificate paths relative to its `__dirname`, pointing securely to `../certs/device/`.
-- Updated `apps/api/.env` so `AWS_IOT_*_PATH` variables point strictly to `../simulation/certs/backend/` relative paths.
+### 1. CURRENT ARCHITECTURE
+Unchanged from Phase 6D.2.
+- **Frontend:** Vercel (HTTPS) -> ALB
+- **Backend:** ECS Fargate (NestJS API) - initially 1 task
+- **Database:** RDS PostgreSQL
+- **Cache/Queue:** ElastiCache Redis
+- **IoT:** AWS IoT Core
+- **Secrets:** AWS Secrets Manager
 
-### VERIFIED
-- **Git Ignore Security**: `git check-ignore` confirms that `device.pem.crt` and `private.pem.key` inside both `device/` and `backend/` directories are successfully ignored.
-- **Local Application Configuration**: The publisher now executes against relative paths without relying on hardcoded `.env` paths.
+### 2. CURRENT PHASE
+Phase 6D.4.1 (AWS Infrastructure Provisioning Preflight) is **BLOCKED**.
 
-### NOT VERIFIED
-- **Backend AWS Connection & Downstream Processing**: Could not verify the end-to-end telemetry subscription and ingestion using the backend certificates because the provided backend certificates were exact duplicates of the device certificates.
+### 3. COMPLETED WORK
+- **Phase 6D.3.5/6**: Dockerized the NestJS API and implemented backend readiness/refactoring for production.
+- **Phase 6D.3.7**: Verified the codebase structure without mutations.
+- **Phase 6D.4.1**: Attempted AWS preflight. The `aws` CLI is installed, but authentication failed (`NoCredentials`). No AWS operations performed.
 
-### AWS STATE
-- No changes made to AWS Things, Policies, or Certificates. The state remains exactly as before.
+### 4. VERIFIED FACTS
+- Prisma migration directory now exists at `packages/database/prisma/migrations`.
+- The existing development database was strictly and intentionally **NOT** modified, reset, or reconciled. It still contains the historical `_prisma_migrations` metadata that mismatch the newly generated file, which is expected.
+- The new baseline migration represents the authoritative production start state.
 
-### GIT STATE
-- **Branch**: `main`
-- **Commit**: `bde48e0 chore: remove temporary redis and device test scripts`
-- **Status**: Clean modifications on `.gitignore` and `HANDOVER.md`, with untracked `publisher.ts`.
-- **Credential Safety**: No `.pem`, `.crt`, or `.key` files are tracked by Git.
+### 5. ARCHITECTURAL DECISIONS
+- The existing development database mismatch is acknowledged. Do NOT run `prisma migrate dev` against it.
 
-### NEXT STEP
-1. The backend certificates provided in `vexsul-iot-cert-backend` are functionally identical to the device certificates (identical SHA-256 hashes). Please generate and provide the distinct backend certificates (or download the correctly generated ones).
-2. Once the correct backend certificates are dropped into `apps/simulation/certs/backend/`, run `npx ts-node apps/simulation/src/publisher.ts` and `npm run dev --workspace=apps/api` to verify the MQTT telemetry E2E pipeline.
+### 6. FILES CHANGED
+- `packages/database/prisma/migrations/20261001013638_init/migration.sql` (created and committed)
+- `packages/database/prisma/migrations/migration_lock.toml` (created and committed)
+- `docs/DEVELOPMENT_STATE.md` (updated)
+- `CHANGELOG.md` (updated)
+- `HANDOVER.md` (this file)
 
-PHASE 6B CERTIFICATE ORGANIZATION COMPLETE — WAITING FOR NEXT APPROVAL
+### 7. DATABASE STATE
+- Disposable DB (`vexsul_temp_baseline`) was created and dropped.
+- Development DB remains untouched.
+
+### 8. NEXT PHASE
+Phase 6D.4.1 (AWS Infrastructure Provisioning) was **BLOCKED** due to missing `aws` CLI.
+
+### 9. EXACT CONTINUATION INSTRUCTIONS
+1. Resolve the `aws` CLI tool access in the environment.
+2. Proceed with Phase 6D.4.1 (AWS Account Audit and Preflight) when the CLI is functional. Do NOT blindly script terraform or AWS provision commands without inspecting the live state first.
+3. The codebase changes from Phase 6D.3.5 and 6D.3.6 remain uncommitted in the working tree. Commit them before running AWS commands.
+4. DO NOT attempt to resolve the dev database Prisma mismatch; wait for specific instructions if that becomes necessary.
+
+PHASE 6D.4.1 PREFLIGHT BLOCKED — WAITING FOR ENVIRONMENT RESOLUTION

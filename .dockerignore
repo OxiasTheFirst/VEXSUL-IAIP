@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log
+.DS_Store
+dist
+.env
+.env.*
+!.env.example
+*.pem
+*.crt
+*.key
+.git
+.claude
+scratch
+redis
+docs

@@ -11,6 +11,7 @@ async function bootstrap() {
   const redisPort = parseInt(process.env.REDIS_PORT ?? "6379", 10);
   const redisHost = process.env.REDIS_HOST ?? "localhost";
   const redisPassword = process.env.REDIS_PASSWORD;
+  const useTls = process.env.REDIS_TLS === "true";
   const isProd = process.env.NODE_ENV === "production";
 
   let redisAvailable = false;
@@ -22,6 +23,7 @@ async function bootstrap() {
       maxRetriesPerRequest: 0,
       connectTimeout: 2000,
       retryStrategy: () => null, // Do not retry
+      ...(useTls ? { tls: {} } : {}),
     });
 
     await new Promise<void>((resolve, reject) => {

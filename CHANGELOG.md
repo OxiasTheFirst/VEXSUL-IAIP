@@ -6,6 +6,71 @@ project's AI Handover Protocol. For per-route/per-feature detail, see
 For a full snapshot of current state, see
 [`docs/DEVELOPMENT_STATE.md`](docs/DEVELOPMENT_STATE.md).
 
+## Phase 6D.3.5-6D.4.1 — Production Preflight & Audits
+
+**Objective:** Verify application readiness for deployment, implement environment hooks, and audit AWS infrastructure for provisioning.
+
+**Findings:**
+- **Dockerization (6D.3.5):** Added multi-stage `apps/api/Dockerfile` prioritizing Prisma staging.
+- **Backend Infrastructure Refactoring (6D.3.6):** Integrated TLS for `QueuesModule` and `main.ts` conditionally via `REDIS_TLS`. Updated `IotModule` to support direct PEM string injection via `AWS_IOT_KEY_PEM`, etc., circumventing local file writes. Extended `HealthController` with an active `$queryRaw` readiness probe.
+- **Production Verification (6D.3.7):** Verified API builds, configuration safety, and structural architectural alignment cleanly.
+- **AWS Infrastructure Preflight (6D.4.1):** Blocked due to AWS CLI authentication failure (`NoCredentials`). Account discovery could not proceed.
+
+**Status:** IMPLEMENTATION COMPLETE, PROVISIONING BLOCKED. Codebase is clean. AWS provisioning is pending proper AWS credential configuration.
+
+
+## Phase 6D.3.3 — Prisma Baseline Generation
+
+**Objective:** Generate a fresh Prisma baseline migration from the current authoritative `schema.prisma` using a completely disposable PostgreSQL database.
+
+**Findings:**
+- **Disposable Database Creation:** Provisioned a local disposable PostgreSQL database (`vexsul_temp_baseline`).
+- **Baseline Migration:** Ran `prisma migrate dev --name init` against the disposable database.
+- **Verification:** Verified the generated `migration.sql` creates all expected tables, enums, native PostgreSQL types, foreign keys, and indexes per `schema.prisma`. Verified `vexsul_temp_baseline` successfully initialized the schema.
+- **Commit:** Cleaned up the disposable database and created a focused commit for `packages/database/prisma/migrations` (`chore: restore prisma migration baseline`).
+- **Safety Maintained:** The existing development database was strictly NOT modified.
+
+**Status:** IMPLEMENTATION COMPLETE. The baseline Prisma migration is restored to version control. Phase 6D.3.4 (Prisma Production Strategy/Dockerization) is NEXT.
+
+## Phase 6D.3.2 — Prisma Migration History Recovery
+
+**Objective:** Determine whether the original `20260815053431_init` migration recorded in the dev database can be safely recovered from Git history before generating a replacement.
+
+**Findings:**
+- **Git History Search:** Searched all Git history and unreachable objects for `20260815053431_init` and `prisma/migrations`.
+- **Result:** The migration was NOT FOUND in Git history. It was never committed and is completely unrecoverable.
+- **Baseline Strategy Confirmed:** The fallback strategy (Option A) to generate a new initial migration against a fresh, disposable PostgreSQL database is confirmed as the necessary and safest path forward. No changes were made to the development database.
+
+**Status:** INVESTIGATION COMPLETE. Phase 6D.3.3 is READY.
+
+## Phase 6D.3.1 — Prisma Migration Baseline Audit
+
+**Objective:** Determine the safest exact strategy for introducing Prisma Migrate to the existing project without modifying the database or codebase.
+
+**Findings:**
+- **Repository State:** `packages/database/prisma/migrations/` is completely missing from the repository.
+- **Database State:** The local development database contains a single `_prisma_migrations` record (`20260815053431_init`). This mismatch means running `prisma migrate dev` directly against the dev DB could trigger a destructive reset.
+- **Schema State:** Contains core platform and industrial asset models, 12 mapped enums, and dependencies on native PostgreSQL types (`@db.Uuid`, `@db.Decimal`).
+- **Baseline Strategy:** The safest approach (Option A) is to generate the initial migration (`prisma migrate dev --name init`) against a **completely fresh, temporary PostgreSQL database**. This protects the existing dev data while producing the necessary SQL files for production (`prisma migrate deploy`).
+
+**Status:** AUDIT COMPLETE. Phase 6D.3.2 is READY.
+
+## Phase 6D.2 — Production Infrastructure Architecture & Network Design Audit (FINALIZATION)
+
+**Objective:** Inspect the existing repository and produce the final, implementation-ready architecture for Phase 6D without provisioning AWS resources or modifying source code.
+
+**Changes/Findings:**
+- **Architecture Finalization:** 
+  - Vercel retained as the frontend deployment target.
+  - Amazon ECS (Fargate) chosen for NestJS backend. Initial task count = 1.
+  - Distinguished sticky sessions (for client connections) from Socket.IO event synchronization (Redis adapter deferred to future).
+- **Prisma Baseline Strategy:** Documented safe creation of a migration baseline against a fresh DB + SQL review, separate from the development DB, for production `prisma migrate deploy`.
+- **Security & IoT Authentication:** X.509 remains the currently proven IoT backend identity. IAM/SigV4 remains under investigation.
+- **Redis Architecture:** Hosted Redis to ElastiCache production transition planned.
+- **Network Topology:** Defined VPC structure with options for NAT/VPC endpoints depending on availability and cost.
+- **No infrastructure provisioned**: This phase remains purely documentation and architectural planning.
+- **Next Task:** Phase 6D.3 (Implementation Phase) is NEXT, but explicitly NOT STARTED.
+
 ## Phase 6B — AWS IoT Certificate Organization (AUDIT COMPLETE)
 
 **Objective:** Organize the AWS IoT development certificates into the repository's `apps/simulation/certs/` structure and update the local development configuration to use repository-relative paths, enforcing strict separation of device and backend identities.

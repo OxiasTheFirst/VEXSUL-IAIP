@@ -24,12 +24,14 @@ export class QueuesModule {
           inject: [ConfigService],
           useFactory: (configService: ConfigService<AppConfig>) => {
             const redisConfig = configService.get("redis", { infer: true });
+            const useTls = process.env.REDIS_TLS === "true";
             return {
               connection: {
                 host: redisConfig?.host ?? "localhost",
                 port: redisConfig?.port ?? 6379,
                 password: redisConfig?.password,
                 db: redisConfig?.db ?? 0,
+                ...(useTls ? { tls: {} } : {}),
               },
               defaultJobOptions: {
                 attempts: 3,

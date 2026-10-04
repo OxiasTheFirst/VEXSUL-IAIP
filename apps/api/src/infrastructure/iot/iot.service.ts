@@ -23,15 +23,39 @@ export class IotService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    if (!iotConfig.endpoint || !iotConfig.keyPath || !iotConfig.certPath || !iotConfig.caPath) {
-      this.logger.error("AWS IoT is enabled, but configuration is incomplete. Missing endpoint or certificate paths. IoT will remain unavailable.");
+    if (!iotConfig.endpoint) {
+      this.logger.error("AWS IoT is enabled, but endpoint is missing. IoT will remain unavailable.");
+      return;
+    }
+
+    const hasPaths = !!(iotConfig.keyPath && iotConfig.certPath && iotConfig.caPath);
+    const hasPems = !!(process.env.AWS_IOT_KEY_PEM && process.env.AWS_IOT_CERT_PEM && process.env.AWS_IOT_CA_PEM);
+
+    if (!hasPaths && !hasPems) {
+      this.logger.error("AWS IoT is enabled, but neither certificate file paths nor environment variables (PEM strings) are fully provided.");
       return;
     }
 
     try {
-      const key = fs.readFileSync(iotConfig.keyPath);
-      const cert = fs.readFileSync(iotConfig.certPath);
-      const ca = fs.readFileSync(iotConfig.caPath);
+      let key: Buffer;
+      let cert: Buffer;
+      let ca: Buffer;
+
+      // Check if we have raw strings injected from Secrets Manager
+      if (process.env.AWS_IOT_KEY_PEM && process.env.AWS_IOT_CERT_PEM && process.env.AWS_IOT_CA_PEM) {
+        this.logger.log("Using AWS IoT credentials from environment variables (Secrets Manager injection)...");
+        key = Buffer.from(process.env.AWS_IOT_KEY_PEM);
+        cert = Buffer.from(process.env.AWS_IOT_CERT_PEM);
+        ca = Buffer.from(process.env.AWS_IOT_CA_PEM);
+      } else if (iotConfig.keyPath && iotConfig.certPath && iotConfig.caPath) {
+        this.logger.log(`Using AWS IoT credentials from local file paths...`);
+        key = fs.readFileSync(iotConfig.keyPath);
+        cert = fs.readFileSync(iotConfig.certPath);
+        ca = fs.readFileSync(iotConfig.caPath);
+      } else {
+        this.logger.error("AWS IoT is enabled, but neither PEM strings nor file paths are fully provided.");
+        return;
+      }
 
       this.logger.log(`Connecting to AWS IoT Core at ${iotConfig.endpoint}...`);
 

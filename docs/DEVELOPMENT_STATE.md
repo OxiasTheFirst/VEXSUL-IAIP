@@ -142,15 +142,17 @@ Scope audited and recovered:
   9. **Regression Diagnosis & Cache Fix:** Investigated a false 404 routing error reported in the Next.js browser client. Discovered that recent React route structure changes desynced the Turbopack `.next` client-side chunk cache, causing `<Link>` to incorrectly route to a 404. Purged the `.next` development cache and verified that the underlying Next.js routes (`/app/assets`, `/app/company`) compile successfully and return HTTP 200 on direct fetches.
 
 ## Current status
-Phase 6B AWS IoT Certificate Organization is **AUDIT COMPLETE**.
+## Current status
+Phase 6D.1 Production Architecture Audit is **COMPLETE**.
+Phase 6D.2 Production Infrastructure Architecture & Network Design Audit is **COMPLETE** after the finalization correction.
 
-The AWS IoT credentials for the local development environment have been successfully organized into a secure, repository-bound structure (`apps/simulation/certs/device` and `apps/simulation/certs/backend`) that enforces the strict two-identity model (publisher and subscriber). Git isolation (`.gitignore`) and relative path execution are verified.
+The production deployment strategy has been finalized and documented in `docs/architecture/PHASE_6D_PRODUCTION_DEPLOYMENT_STRATEGY.md`. The target infrastructure comprises Amazon ECS (Fargate) for the NestJS backend, **Vercel** for the Next.js frontend, Amazon RDS (PostgreSQL), Amazon ElastiCache (Redis with TLS), AWS IoT Core, and AWS Secrets Manager. 
 
-However, the provided backend certificates were functionally identical to the device certificates. End-to-end testing of the MQTT ingestion pipeline via the backend is blocked pending the correct backend certificates.
+We formulated a Prisma baseline strategy utilizing a fresh DB for generating initial migrations to preserve development DB history. Furthermore, we established an initial ECS task count of 1, distinguished sticky sessions from event synchronization, and preserved X.509 certificates as the proven IoT backend identity. No infrastructure was provisioned.
 
 ## Known issues
 
-1. **`CLOUD.md` drafted**: We have now drafted the AWS architecture, although actual provisioning remains unstarted.
+1. **`CLOUD.md` and Deployment Strategy finalized**: We have drafted the AWS architecture and the final implementation plan, but actual AWS provisioning and codebase changes remain unstarted.
 2. **`npm run lint` (apps/web) still reports the same pre-existing
    findings** from Phase 3.5 (12 errors + 8 warnings, 15 files) —
    unrelated to this session, unchanged, not addressed.
@@ -172,8 +174,17 @@ However, the provided backend certificates were functionally identical to the de
 
 ## Next step
 
-1. **Phase 6B validation**: Obtain the true distinct backend certificates (`VEXSUL-IAIP-DEV-BACKEND`) from the user, place them in `apps/simulation/certs/backend/`, and then run `npx ts-node apps/simulation/src/publisher.ts` and `npm run dev --workspace=apps/api` to verify the end-to-end MQTT telemetry ingestion pipeline.
+1. **Phase 6D.3 Implementation Phase (IN PROGRESS)**:
+   - **Phase 6D.3.1 (Prisma Baseline Audit)**: **COMPLETE**.
+   - **Phase 6D.3.2 (Prisma Migration History Recovery)**: **COMPLETE**.
+   - **Phase 6D.3.3 (Prisma Baseline Generation)**: **COMPLETE**.
+   - **Phase 6D.3.4 (Prisma Migration Strategy & Validation Audit)**: **COMPLETE**.
+   - **Phase 6D.3.5 (Dockerization & ECS Environment Config)**: **COMPLETE**. Created `apps/api/Dockerfile` with a multi-stage build, optimized for Prisma generation and migrations.
+   - **Phase 6D.3.6 (Backend Refactoring for Infrastructure)**: **COMPLETE**. Updated `QueuesModule` and `main.ts` with `REDIS_TLS` for ElastiCache. Upgraded `HealthController` with an active Prisma readiness check (`/health/ready`). Refactored `IotModule` to directly accept Secrets Manager environment variables (`AWS_IOT_KEY_PEM`, etc.) bypassing file writes.
+   - **Phase 6D.3.7 (Production Readiness Verification)**: **COMPLETE**. Read-only verification of the changes.
 
+2. **Phase 6D.4 AWS Infrastructure Provisioning**:
+   - **Phase 6D.4.1 (AWS Provisioning Preflight & Account Audit)**: **BLOCKED**. AWS CLI is installed but authentication failed (`NoCredentials`). Read-only preflight was attempted but stopped. No infrastructure was provisioned or created.
 ## AI Handover Protocol — read this every time
 
 Per this project's standing instruction: any new AI agent beginning
